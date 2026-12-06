@@ -29,8 +29,6 @@ public static class WebApplicationBuilderExtensions
 
         services.AddScoped<EnergySupplierService>();
         services.AddScoped<HouseAutomationService>();
-        services.AddSingleton<ISmartHubClient, MqttClient>();
-
         services.AddScoped<DeviceTargetsFactory>();
         services.AddScoped<PriceLevelGenerator>();
 

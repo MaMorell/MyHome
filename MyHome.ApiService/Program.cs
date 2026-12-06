@@ -19,7 +19,6 @@ builder.Services.AddMemoryCache();
 
 builder.Services.RegisterLocalDependencies(builder.Configuration);
 builder.Services.AddHostedService<HouseAutomationHost>();
-//builder.Services.AddHostedService<SmartHubHost>();
 
 var app = builder.Build();
 
