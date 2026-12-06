@@ -1,19 +1,15 @@
 using MyHome.Core.Interfaces;
 using MyHome.Core.Models.EnergySupplier;
-using MyHome.Core.PriceCalculations;
 
 namespace MyHome.Core.Services;
 
-public class EnergySupplierService(
-    IEnergySupplierRepository energyRepository,
-    PriceLevelGenerator energyPriceCalculator)
+public class EnergySupplierService(IEnergySupplierRepository energyRepository)
 {
     private readonly IEnergySupplierRepository _energyRepository = energyRepository;
-    private readonly PriceLevelGenerator _energyPriceCalculator = energyPriceCalculator;
 
     public async Task<IEnumerable<EnergyConsumptionEntry>> GetFutureEnergyPrices()
     {
-        var prices = await _energyPriceCalculator.CreateAsync();
+        var prices = await _energyRepository.GetEnergyPrices();
 
         return prices
             .Select(price => new EnergyConsumptionEntry { PriceDetails = price })

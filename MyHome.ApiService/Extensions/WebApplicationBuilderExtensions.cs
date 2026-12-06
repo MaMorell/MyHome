@@ -24,13 +24,11 @@ public static class WebApplicationBuilderExtensions
         services.AddSingleton<IRepository<AuditEvent>, InMemoryRepository<AuditEvent>>();
         services.AddSingleton<IRepository<SensorData>, InMemoryRepository<SensorData>>();
         services.AddScoped<IRepository<DeviceSettingsProfile>, FileRepository<DeviceSettingsProfile>>();
-        services.AddScoped<IRepository<PriceThearsholdsProfile>, FileRepository<PriceThearsholdsProfile>>();
         services.AddScoped<IEnergySupplierRepository, TibberEnergySupplierRepository>();
 
         services.AddScoped<EnergySupplierService>();
         services.AddScoped<HouseAutomationService>();
         services.AddScoped<DeviceTargetsFactory>();
-        services.AddScoped<PriceLevelGenerator>();
 
         services.AddEbecoClient(configuration);
         services.AddMyUplinkClient(configuration);

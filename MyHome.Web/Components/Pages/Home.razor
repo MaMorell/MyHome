@@ -76,7 +76,7 @@
                     <div>
                         <div class="section-kicker">THE BIG PICTURE</div>
                         <h2 id="prices-title">Electricity prices</h2>
-                        <p>Quarter-hour spot prices from Tibber, colored by MyHome's internal price level.</p>
+                        <p>Quarter-hour spot prices from Tibber, colored by Tibber's price level.</p>
                     </div>
                     <div class="segmented-control" aria-label="Select price day">
                         <button type="button" class="@(!_showTomorrow ? "selected" : "")" aria-pressed="@(!_showTomorrow)" @onclick="() => SelectDayAsync(false)">Today</button>
@@ -88,20 +88,20 @@
                 {
                     <div class="chart-summary">
                         <span>@SelectedDay.ToString("dddd, d MMMM", CultureInfo.InvariantCulture)</span>
-                        <span>Average <strong>@Price(VisiblePrices.Average(e => e.PriceDetails.PriceTotal)) SEK/kWh</strong></span>
-                        <span>Low <strong>@Price(VisiblePrices.Min(e => e.PriceDetails.PriceTotal))</strong></span>
-                        <span>High <strong>@Price(VisiblePrices.Max(e => e.PriceDetails.PriceTotal))</strong></span>
+                        <span>Average <strong>@Price(VisiblePrices.Average(e => e.PriceDetails.Total)) SEK/kWh</strong></span>
+                        <span>Low <strong>@Price(VisiblePrices.Min(e => e.PriceDetails.Total))</strong></span>
+                        <span>High <strong>@Price(VisiblePrices.Max(e => e.PriceDetails.Total))</strong></span>
                     </div>
                     <div class="chart-frame">
                         <div class="chart-y-label">SEK / kWh</div>
-                        <div class="chart-plot" role="img" aria-label="Quarter-hour electricity prices for @SelectedDay.ToString("d MMMM", CultureInfo.InvariantCulture), from @Price(VisiblePrices.Min(e => e.PriceDetails.PriceTotal)) to @Price(VisiblePrices.Max(e => e.PriceDetails.PriceTotal)) SEK per kWh; colors represent MyHome internal price levels">
+                        <div class="chart-plot" role="img" aria-label="Quarter-hour electricity prices for @SelectedDay.ToString("d MMMM", CultureInfo.InvariantCulture), from @Price(VisiblePrices.Min(e => e.PriceDetails.Total)) to @Price(VisiblePrices.Max(e => e.PriceDetails.Total)) SEK per kWh; colors represent Tibber price levels">
                             <div class="chart-gridline top"><span>@Price(ChartMax)</span></div>
                             <div class="chart-gridline middle"><span>@Price((ChartMax + ChartMin) / 2)</span></div>
                             <div class="chart-gridline zero" style="bottom:@ChartZeroPosition()"><span>@Price(0)</span></div>
                             @foreach (var entry in VisiblePrices)
                             {
                                 <div class="chart-slot">
-                                    <div class="price-bar @LevelClass(entry.PriceDetails.LevelInternal) @(entry.PriceDetails.PriceTotal < 0 ? "negative" : "") @(entry.PriceDetails.StartsAt < DateTimeOffset.Now ? "past" : "")"
+                                    <div class="price-bar @LevelClass(entry.PriceDetails.Level) @(entry.PriceDetails.Total < 0 ? "negative" : "") @(entry.PriceDetails.StartsAt < DateTimeOffset.Now ? "past" : "")"
                                          style="@BarStyle(entry)"
                                          title="@PriceTooltip(entry)"></div>
                                 </div>
@@ -433,8 +433,8 @@
         .Where(e => DateOnly.FromDateTime(e.PriceDetails.StartsAt.DateTime) == SelectedDay)
         .OrderBy(e => e.PriceDetails.StartsAt)
         .ToList();
-    private decimal ChartMin => Math.Min(0, VisiblePrices.Min(e => e.PriceDetails.PriceTotal));
-    private decimal ChartMax => Math.Max(0, VisiblePrices.Max(e => e.PriceDetails.PriceTotal));
+    private decimal ChartMin => Math.Min(0, VisiblePrices.Min(e => e.PriceDetails.Total));
+    private decimal ChartMax => Math.Max(0, VisiblePrices.Max(e => e.PriceDetails.Total));
     private decimal ChartRange => ChartMax == ChartMin ? 1 : ChartMax - ChartMin;
 
     // Pads the measured hours out to a full 24-hour grid so the consumption chart's x-axis
@@ -617,7 +617,7 @@
 
     private string BarStyle(EnergyConsumptionEntry entry)
     {
-        var price = entry.PriceDetails.PriceTotal;
+        var price = entry.PriceDetails.Total;
         var bottom = (price < 0 ? price - ChartMin : -ChartMin) / ChartRange * 100;
         var height = Math.Abs(price) / ChartRange * 100;
         return FormattableString.Invariant($"bottom:{bottom:0.##}%;height:{height:0.##}%");
@@ -626,7 +626,7 @@
     private string PriceTooltip(EnergyConsumptionEntry entry)
     {
         var details = entry.PriceDetails;
-        return $"{details.StartsAt:HH:mm} — {Price(details.PriceTotal)} SEK/kWh · MyHome: {LevelName(details.LevelInternal)} · Tibber: {LevelName(details.LevelExternal)}";
+        return $"{details.StartsAt:HH:mm} — {Price(details.Total)} SEK/kWh · Tibber: {LevelName(details.Level)}";
     }
 
     private string ConsumptionBarStyle(EnergyConsumptionHour entry)

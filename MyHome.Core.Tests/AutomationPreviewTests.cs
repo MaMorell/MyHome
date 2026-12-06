@@ -1,7 +1,7 @@
+using MyHome.Core.Models.EnergySupplier;
 using MyHome.Core.Models.EnergySupplier.Enums;
 using MyHome.Core.Models.Entities.Profiles;
 using MyHome.Core.Models.Integrations.HeatPump;
-using MyHome.Core.Models.PriceCalculations;
 using MyHome.Core.PriceCalculations;
 
 namespace MyHome.Core.Tests;
@@ -27,11 +27,11 @@ public class AutomationPreviewTests
         int year, int month, int day, int hour, int minute, int second, int offsetHours, OpMode expectedMode)
     {
         var time = new DateTimeOffset(year, month, day, hour, minute, second, TimeSpan.FromHours(offsetHours));
-        var price = new EnergyPriceDetails
+        var price = new EnergyPrice
         {
             StartsAt = time,
-            PriceTotal = 10m,
-            LevelInternal = EnergyPriceLevel.VeryExpensive
+            Total = 10m,
+            Level = EnergyPriceLevel.VeryExpensive
         };
 
         var targets = DeviceTargetsPlanner.Create(price, [price], new DeviceSettingsProfile(), time);
@@ -40,16 +40,18 @@ public class AutomationPreviewTests
     }
 
     [Theory]
-    [InlineData(EnergyPriceLevel.VeryCheap, 2, 26, 28, 14, 23, 63)]
-    [InlineData(EnergyPriceLevel.Cheap, 1, 25, 27, 13, 22, 64)]
-    [InlineData(EnergyPriceLevel.Normal, 0, 24, 26, 12, 21, 65)]
-    [InlineData(EnergyPriceLevel.Expensive, -2, 22, 24, 10, 19, 67)]
-    [InlineData(EnergyPriceLevel.VeryExpensive, -4, 20, 22, 8, 17, 69)]
-    public void PriceLevelsChangeAllNumericDeviceTargets(
-        EnergyPriceLevel level, int offset, int bathZero, int bathOne, int llvpGree, int llvpHero, int humidity)
+    [InlineData(EnergyPriceLevel.VeryCheap, 2, 26, 28, 14, 23, 63, ComfortMode.Normal, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.Cheap, 1, 25, 27, 13, 22, 64, ComfortMode.Normal, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.Normal, 0, 24, 26, 12, 21, 65, ComfortMode.Economy, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.Expensive, -2, 22, 24, 10, 19, 67, ComfortMode.Economy, OpMode.Manual)]
+    [InlineData(EnergyPriceLevel.VeryExpensive, -4, 20, 22, 8, 17, 69, ComfortMode.Economy, OpMode.Manual)]
+    [InlineData(EnergyPriceLevel.Unknown, 0, 24, 26, 12, 21, 65, ComfortMode.Economy, OpMode.Auto)]
+    public void ExternalPriceLevelsChangeDeviceTargets(
+        EnergyPriceLevel level, int offset, int bathZero, int bathOne, int llvpGree, int llvpHero, int humidity,
+        ComfortMode comfortMode, OpMode opMode)
     {
         var time = new DateTimeOffset(2026, 1, 4, 5, 0, 0, TimeSpan.FromHours(1));
-        var price = new EnergyPriceDetails { StartsAt = time, PriceTotal = 0.1m, LevelInternal = level };
+        var price = new EnergyPrice { StartsAt = time, Total = 0.1m, Level = level };
 
         var targets = DeviceTargetsPlanner.Create(price, [price], new DeviceSettingsProfile(), time);
 
@@ -59,16 +61,18 @@ public class AutomationPreviewTests
         Assert.Equal(llvpGree, targets.LlvpGreeTemperature);
         Assert.Equal(llvpHero, targets.LlvpHeroTemperature);
         Assert.Equal(humidity, targets.DehumidifierTargetHumidity);
+        Assert.Equal(comfortMode, targets.ComfortMode);
+        Assert.Equal(opMode, targets.OpMode);
     }
 
     [Fact]
     public void TimeRulesModifyComfortThermostatsAndOperationMode()
     {
-        var price = new EnergyPriceDetails
+        var price = new EnergyPrice
         {
             StartsAt = MondayMidday.AddMinutes(-1),
-            PriceTotal = 0.1m,
-            LevelInternal = EnergyPriceLevel.VeryCheap
+            Total = 0.1m,
+            Level = EnergyPriceLevel.VeryCheap
         };
 
         var targets = DeviceTargetsPlanner.Create(price, [price], new DeviceSettingsProfile(), MondayMidday);
@@ -83,11 +87,11 @@ public class AutomationPreviewTests
     public void MidnightRulesLowerBathroomTargetsWithoutChangingGarageTarget()
     {
         var time = new DateTimeOffset(2026, 1, 4, 1, 0, 0, TimeSpan.FromHours(1));
-        var price = new EnergyPriceDetails
+        var price = new EnergyPrice
         {
             StartsAt = time,
-            PriceTotal = 0.1m,
-            LevelInternal = EnergyPriceLevel.Cheap
+            Total = 0.1m,
+            Level = EnergyPriceLevel.Cheap
         };
 
         var targets = DeviceTargetsPlanner.Create(price, [price], new DeviceSettingsProfile(), time);

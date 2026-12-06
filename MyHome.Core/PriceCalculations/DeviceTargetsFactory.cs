@@ -13,14 +13,14 @@ public class DeviceTargetsFactory
         {
             EnergyPriceLevel.VeryCheap => 2,
             EnergyPriceLevel.Cheap => 1,
-            EnergyPriceLevel.Expensive => -2,
-            EnergyPriceLevel.VeryExpensive => -4,
+            EnergyPriceLevel.Expensive => -1,
+            EnergyPriceLevel.VeryExpensive => -2,
             _ => 0
         };
 
         return new DeviceTargets
         {
-            HeatOffset = profile.HeatOffsetBaseline + delta,
+            HeatOffset = profile.HeatOffsetBaseline,
             ComfortMode = GetMode(priceLevel, profile.ComfortModes),
             OpMode = GetMode(priceLevel, profile.OpModes),
             ThermostatBathZeroTemperature = profile.ThermostatBathZeroTemperatureBaseline + delta,

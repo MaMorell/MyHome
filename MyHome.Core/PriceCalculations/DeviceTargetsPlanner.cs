@@ -1,4 +1,5 @@
 using MyHome.Core.Extensions;
+using MyHome.Core.Models.EnergySupplier;
 using MyHome.Core.Models.Entities.Profiles;
 using MyHome.Core.Models.Integrations.HeatPump;
 using MyHome.Core.Models.PriceCalculations;
@@ -8,12 +9,12 @@ namespace MyHome.Core.PriceCalculations;
 public static class DeviceTargetsPlanner
 {
     public static DeviceTargets Create(
-        EnergyPriceDetails price,
-        IReadOnlyList<EnergyPriceDetails> prices,
+        EnergyPrice price,
+        IReadOnlyList<EnergyPrice> prices,
         DeviceSettingsProfile profile,
         DateTimeOffset at)
     {
-        var settings = DeviceTargetsFactory.CreateFromLevel(price.LevelInternal, profile);
+        var settings = DeviceTargetsFactory.CreateFromLevel(price.Level, profile);
         var localTime = at.DateTime;
 
         if (localTime.IsMidNight() || localTime.IsMidDay())
@@ -61,23 +62,23 @@ public static class DeviceTargetsPlanner
     }
 
     private static bool ShouldForceManualOpMode(
-        IReadOnlyList<EnergyPriceDetails> prices,
+        IReadOnlyList<EnergyPrice> prices,
         DeviceSettingsProfile profile,
         DateTimeOffset at)
     {
-        var currentPrice = PriceLevelGenerator.GetForSpecificDate(at, prices);
+        var currentPrice = EnergyPriceCalculator.GetForSpecificDate(at, prices);
 
         if (currentPrice.StartsAt.DateTime.IsWeekdayDayTime() ||
-            currentPrice.PriceTotal > profile.OpModes.MaxPriceAutoMode)
+            currentPrice.Total > profile.OpModes.MaxPriceAutoMode)
         {
             return true;
         }
 
         var offPeakPrices = prices.Where(p => !p.StartsAt.DateTime.IsWeekdayDayTime()).ToList();
         var lowestSixthThreshold = offPeakPrices
-            .OrderBy(p => p.PriceTotal)
+            .OrderBy(p => p.Total)
             .ElementAtOrDefault(offPeakPrices.Count / 6);
 
-        return lowestSixthThreshold is null || currentPrice.PriceTotal > lowestSixthThreshold.PriceTotal;
+        return lowestSixthThreshold is null || currentPrice.Total > lowestSixthThreshold.Total;
     }
 }

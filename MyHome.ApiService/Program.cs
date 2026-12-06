@@ -27,7 +27,6 @@ app.UseExceptionHandler();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 EnergysupplierEndpoints.Map(app);
-PriceThearsholdsEndpoints.Map(app);
 DeviceSettingsEndpoints.Map(app);
 
 app.MapGet("/auditevents", async ([FromServices] IRepository<AuditEvent> repository, [FromQuery] int limit) =>

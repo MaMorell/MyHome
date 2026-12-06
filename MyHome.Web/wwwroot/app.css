@@ -78,9 +78,9 @@ h1 { font-size: clamp(30px, 3vw, 40px); font-weight: 800; letter-spacing: -1.9px
 .form-actions { margin-top: 26px; }
 .loading-state { padding: 18px 0; color: #a8c7b5; font-size: 13px; }
 .level-pill { display: inline-block; width: fit-content; padding: 5px 9px; border-radius: 5px; white-space: nowrap; font-size: 10px; font-weight: 700; }
-.level-pill.very-cheap { background: #163d2c; color: #7df0ad; }
-.level-pill.cheap { background: #1f4a38; color: #9ce8b8; }
-.level-pill.normal { background: #27543f; color: #bce8cc; }
+.level-pill.very-cheap { background: #123523; color: #63d99a; }
+.level-pill.cheap { background: #16483f; color: #63d7bd; }
+.level-pill.normal { background: #263f56; color: #9ac9eb; }
 .level-pill.expensive { background: #50402d; color: #f1c481; }
 .level-pill.very-expensive { background: #523332; color: #f1a7a1; }
 .level-pill.unknown { background: #303e48; color: #bacbd1; }
@@ -108,9 +108,9 @@ h2 { margin: 7px 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -.6px
 .price-bar { position: absolute; left: 13%; width: 74%; min-height: 2px; border-radius: 2px 2px 0 0; background: #b1ba81; transition: filter .15s; }
 .price-bar:hover { filter: brightness(1.45); z-index: 2; }
 .price-bar.past { opacity: .55; }
-.price-bar.very-cheap { background: #1f9d5c; }
-.price-bar.cheap { background: #52c285; }
-.price-bar.normal { background: #8ddfae; }
+.price-bar.very-cheap { background: #0f6b45; }
+.price-bar.cheap { background: #35bfa0; }
+.price-bar.normal { background: #6fa8d4; }
 .price-bar.unknown { background: #708698; }
 .price-bar.expensive { background: #e4a967; }
 .price-bar.very-expensive { background: #e88476; }
@@ -121,8 +121,8 @@ h2 { margin: 7px 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -.6px
 .chart-legend strong { width: 100%; color: #8fdfb1; font-size: 9px; letter-spacing: 1px; }
 .chart-legend span { display: flex; align-items: center; gap: 7px; }
 .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
-.legend-dot.very-cheap { background: #1f9d5c; }
-.legend-dot.cheap { background: #52c285; }
+.legend-dot.very-cheap { background: #0f6b45; }
+.legend-dot.cheap { background: #35bfa0; }
 .consumption-header { margin: 34px 0 16px; padding-top: 24px; border-top: 1px solid #243038; }
 .consumption-header h3 { margin: 0 0 4px; font-size: 14px; font-weight: 800; color: #dbe6e4; }
 .consumption-header p { margin: 0; color: #879eab; font-size: 11px; }
@@ -131,7 +131,7 @@ h2 { margin: 7px 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -.6px
 .consumption-bar:hover { filter: brightness(1.45); z-index: 2; }
 .consumption-bar.past { background: #5fa8d3; }
 .consumption-bar.future { background: #3a4a56; }
-.legend-dot.normal { background: #8ddfae; }
+.legend-dot.normal { background: #6fa8d4; }
 .legend-dot.expensive { background: #e4a967; }
 .legend-dot.very-expensive { background: #e88476; }
 .legend-dot.unknown { background: #708698; }

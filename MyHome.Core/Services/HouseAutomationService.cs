@@ -4,6 +4,7 @@ using MyHome.Core.Exceptions;
 using MyHome.Core.Extensions;
 using MyHome.Core.Interfaces;
 using MyHome.Core.Models.Audit;
+using MyHome.Core.Models.EnergySupplier;
 using MyHome.Core.Models.EnergySupplier.Enums;
 using MyHome.Core.Models.Entities.Constants;
 using MyHome.Core.Models.Entities.Profiles;
@@ -13,7 +14,7 @@ using MyHome.Core.PriceCalculations;
 namespace MyHome.Core.Services;
 
 public class HouseAutomationService(
-    PriceLevelGenerator energyPriceCalculator,
+    IEnergySupplierRepository energySupplierRepository,
     IHeatPumpClient heatPumpClient,
     IDehumidifierClient dehumidifierClient,
     [FromKeyedServices("thermostatBathOne")] IThermostatClient bathOneThermostat,
@@ -27,7 +28,7 @@ public class HouseAutomationService(
 {
     private const decimal HourlyConsumptionLimitKWH = 3;
 
-    private readonly PriceLevelGenerator _energyPriceCalculator = energyPriceCalculator;
+    private readonly IEnergySupplierRepository _energySupplierRepository = energySupplierRepository;
     private readonly IHeatPumpClient _heatPumpClient = heatPumpClient ?? throw new ArgumentNullException(nameof(heatPumpClient));
     private readonly IDehumidifierClient _dehumidifierClient = dehumidifierClient ?? throw new ArgumentNullException(nameof(dehumidifierClient));
     private readonly IThermostatClient _bathOneThermostat = bathOneThermostat;
@@ -45,20 +46,19 @@ public class HouseAutomationService(
 
         var now = DateTimeOffset.Now;
 
-        var priceNow = PriceLevelGenerator.GetForSpecificDate(now, prices);
+        var priceNow = EnergyPriceCalculator.GetForSpecificDate(now, prices);
 
         var deviceSettings = DeviceTargetsPlanner.Create(priceNow, prices, profile, now);
         deviceSettings = await ApplyConsumptionOverride(deviceSettings, profile, now, cancellationToken);
 
         _logger.LogInformation(
-            "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, LevelInternal={LevelInternal}, LevelExternal={LevelExternal} | " +
+            "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, LevelExternal={LevelExternal} | " +
             "DeviceSettings: HeatOffset={HeatOffset}, ComfortMode={ComfortMode}, OpMode={OpMode}, " +
             "BathZeroTemp={BathZeroTemp}, BathOneTemp={BathOneTemp}, LlvpGreeTemp={LlvpGreeTemp}, LlvpHeroTemp={LlvpHeroTemp}, " +
             "DehumidifierTargetHumidity={DehumidifierTargetHumidity}",
             priceNow.StartsAt,
-            priceNow.PriceTotal,
-            priceNow.LevelInternal,
-            priceNow.LevelExternal,
+            priceNow.Total,
+            priceNow.Level,
             deviceSettings.HeatOffset,
             deviceSettings.ComfortMode,
             deviceSettings.OpMode,
@@ -71,9 +71,9 @@ public class HouseAutomationService(
         await ApplyDeviceSettings(deviceSettings, cancellationToken);
     }
 
-    private async Task<(IReadOnlyList<EnergyPriceDetails> Prices, DeviceSettingsProfile Profile)> GetPlanningInputsAsync()
+    private async Task<(IReadOnlyList<EnergyPrice> Prices, DeviceSettingsProfile Profile)> GetPlanningInputsAsync()
     {
-        var prices = (await _energyPriceCalculator.CreateAsync())
+        var prices = (await _energySupplierRepository.GetEnergyPrices())
             .OrderBy(price => price.StartsAt)
             .ToList();
         var profile = await _deviceSettingsRepository.GetByIdAsync(EntityIdConstants.DeviceSettingsId)
