@@ -16,6 +16,10 @@ var apiService = builder
 builder.AddDotnetProject("myhome-web", Path.Combine("..", "MyHome.Web", "MyHome.Web.csproj"))
     .WithReference(apiService)
     .WithExternalHttpEndpoints()
-    .WithEnvironment("TZ", "Europe/Stockholm");
+    .WithEnvironment("TZ", "Europe/Stockholm")
+    .PublishAsDockerComposeService((_, service) =>
+    {
+        service.Ports = ["5001:${MYHOME_WEB_PORT}"];
+    });
 
 builder.Build().Run();

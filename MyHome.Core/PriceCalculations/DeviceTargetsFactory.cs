@@ -33,10 +33,11 @@ public class DeviceTargetsFactory
 
     private static T GetMode<T>(EnergyPriceLevel priceLevel, IDeviceProfile<T> profile) => priceLevel switch
     {
-        EnergyPriceLevel.VeryCheap => profile.Enhanced,
-        EnergyPriceLevel.Cheap => profile.Moderate,
-        EnergyPriceLevel.Expensive => profile.Economic,
-        EnergyPriceLevel.VeryExpensive => profile.MaxSavings,
-        _ => profile.Baseline
+        EnergyPriceLevel.VeryCheap => profile.VeryCheap,
+        EnergyPriceLevel.Cheap => profile.Cheap,
+        EnergyPriceLevel.Normal => profile.Normal,
+        EnergyPriceLevel.Expensive => profile.Expensive,
+        EnergyPriceLevel.VeryExpensive => profile.VeryExpensive,
+        _ => profile.Normal
     };
 }

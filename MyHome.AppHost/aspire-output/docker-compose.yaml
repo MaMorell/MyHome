@@ -42,7 +42,7 @@ services:
       OTEL_EXPORTER_OTLP_PROTOCOL: "grpc"
       OTEL_SERVICE_NAME: "myhome-web"
     ports:
-      - "${MYHOME_WEB_PORT}"
+      - "5001:${MYHOME_WEB_PORT}"
     networks:
       - "aspire"
 networks:

@@ -2,9 +2,9 @@
 
 public interface IDeviceProfile<T>
 {
-    T Baseline { get; set; }
-    T Economic { get; set; }
-    T Enhanced { get; set; }
-    T MaxSavings { get; set; }
-    T Moderate { get; set; }
+    T VeryExpensive { get; set; }
+    T Expensive { get; set; }
+    T Normal { get; set; }
+    T Cheap { get; set; }
+    T VeryCheap { get; set; }
 }

@@ -255,8 +255,8 @@
                             <h3>Comfort modes</h3>
                             <div class="form-grid">
                                 <label class="form-field">
-                                    <span>Max savings</span>
-                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.MaxSavings">
+                                    <span>Very expensive</span>
+                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.VeryExpensive">
                                         @foreach (var mode in ComfortModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -264,8 +264,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Economic</span>
-                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Economic">
+                                    <span>Expensive</span>
+                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Expensive">
                                         @foreach (var mode in ComfortModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -273,8 +273,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Baseline</span>
-                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Baseline">
+                                    <span>Normal</span>
+                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Normal">
                                         @foreach (var mode in ComfortModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -282,8 +282,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Moderate</span>
-                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Moderate">
+                                    <span>Cheap</span>
+                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Cheap">
                                         @foreach (var mode in ComfortModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -291,8 +291,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Enhanced</span>
-                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.Enhanced">
+                                    <span>Very cheap</span>
+                                    <InputSelect @bind-Value="_deviceSettings.ComfortModes.VeryCheap">
                                         @foreach (var mode in ComfortModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -306,8 +306,8 @@
                             <h3>Operation modes</h3>
                             <div class="form-grid">
                                 <label class="form-field">
-                                    <span>Max savings</span>
-                                    <InputSelect @bind-Value="_deviceSettings.OpModes.MaxSavings">
+                                    <span>Very expensive</span>
+                                    <InputSelect @bind-Value="_deviceSettings.OpModes.VeryExpensive">
                                         @foreach (var mode in OpModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -315,8 +315,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Economic</span>
-                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Economic">
+                                    <span>Expensive</span>
+                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Expensive">
                                         @foreach (var mode in OpModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -324,8 +324,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Baseline</span>
-                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Baseline">
+                                    <span>Normal</span>
+                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Normal">
                                         @foreach (var mode in OpModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -333,8 +333,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Moderate</span>
-                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Moderate">
+                                    <span>Cheap</span>
+                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Cheap">
                                         @foreach (var mode in OpModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -342,8 +342,8 @@
                                     </InputSelect>
                                 </label>
                                 <label class="form-field">
-                                    <span>Enhanced</span>
-                                    <InputSelect @bind-Value="_deviceSettings.OpModes.Enhanced">
+                                    <span>Very cheap</span>
+                                    <InputSelect @bind-Value="_deviceSettings.OpModes.VeryCheap">
                                         @foreach (var mode in OpModeValues)
                                         {
                                             <option value="@mode">@mode</option>
@@ -353,10 +353,6 @@
                                 <label class="form-field">
                                     <span>Max price auto mode (SEK/kWh)</span>
                                     <InputNumber @bind-Value="_deviceSettings.OpModes.MaxPriceAutoMode" step="0.01" />
-                                </label>
-                                <label class="form-field form-field-readonly">
-                                    <span>Max price auto mode, night time (SEK/kWh)</span>
-                                    <input type="text" value="@Price(_deviceSettings.OpModes.MaxPriceAutoModeNightTime)" disabled />
                                 </label>
                             </div>
                         </div>

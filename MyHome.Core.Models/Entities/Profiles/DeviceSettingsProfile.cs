@@ -18,21 +18,20 @@ public class DeviceSettingsProfile : IEntity
 
 public class ComfortModeProfile : IDeviceProfile<ComfortMode>
 {
-    public ComfortMode Baseline { get; set; } = ComfortMode.Economy;
-    public ComfortMode Enhanced { get; set; } = ComfortMode.Normal;
-    public ComfortMode Moderate { get; set; } = ComfortMode.Normal;
-    public ComfortMode Economic { get; set; } = ComfortMode.Economy;
-    public ComfortMode MaxSavings { get; set; } = ComfortMode.Economy;
+    public ComfortMode VeryExpensive { get; set; } = ComfortMode.Economy;
+    public ComfortMode Expensive { get; set; } = ComfortMode.Economy;
+    public ComfortMode Normal { get; set; } = ComfortMode.Economy;
+    public ComfortMode Cheap { get; set; } = ComfortMode.Normal;
+    public ComfortMode VeryCheap { get; set; } = ComfortMode.Normal;
 }
 
 public class OpModeProfile : IDeviceProfile<OpMode>
 {
     public decimal MaxPriceAutoMode { get; set; } = 0.5m;
-    public decimal MaxPriceAutoModeNightTime => MaxPriceAutoMode + 1m;
 
-    public OpMode Baseline { get; set; } = OpMode.Auto;
-    public OpMode Enhanced { get; set; } = OpMode.Auto;
-    public OpMode Moderate { get; set; } = OpMode.Auto;
-    public OpMode Economic { get; set; } = OpMode.Manual;
-    public OpMode MaxSavings { get; set; } = OpMode.Manual;
+    public OpMode VeryExpensive { get; set; } = OpMode.Manual;
+    public OpMode Expensive { get; set; } = OpMode.Manual;
+    public OpMode Normal { get; set; } = OpMode.Auto;
+    public OpMode Cheap { get; set; } = OpMode.Auto;
+    public OpMode VeryCheap { get; set; } = OpMode.Auto;
 }
