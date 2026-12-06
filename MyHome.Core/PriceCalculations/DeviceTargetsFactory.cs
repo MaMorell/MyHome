@@ -23,11 +23,11 @@ public class DeviceTargetsFactory
             HeatOffset = profile.HeatOffsetBaseline,
             ComfortMode = GetMode(priceLevel, profile.ComfortModes),
             OpMode = GetMode(priceLevel, profile.OpModes),
-            ThermostatBathZeroTemperature = profile.ThermostatBathZeroTemperatureBaseline + delta,
-            ThermostatBathOneTemperature = profile.ThermostatBathOneTemperatureBaseline + delta,
+            ThermostatBathZeroTemperature = profile.ThermostatBathZeroTemperatureBaseline + (delta * 2),
+            ThermostatBathOneTemperature = profile.ThermostatBathOneTemperatureBaseline + (delta * 2),
             LlvpGreeTemperature = profile.LlvpGreeTemperatureBaseline + delta,
             LlvpHeroTemperature = profile.LlvpHeroTemperatureBaseline + delta,
-            DehumidifierTargetHumidity = profile.DehumidifierTargetHumidityBaseline - delta
+            DehumidifierTargetHumidity = profile.DehumidifierTargetHumidityBaseline - (delta * 2)
         };
     }
 
