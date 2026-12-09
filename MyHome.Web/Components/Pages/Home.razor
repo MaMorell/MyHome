@@ -224,30 +224,12 @@
                         <div class="settings-group">
                             <h3>Baselines</h3>
                             <div class="form-grid">
-                                <label class="form-field">
-                                    <span>Nibe heat offset baseline</span>
-                                    <InputNumber @bind-Value="_deviceSettings.HeatOffsetBaseline" />
-                                </label>
-                                <label class="form-field">
-                                    <span>Bath floor 0 baseline (°C)</span>
-                                    <InputNumber @bind-Value="_deviceSettings.ThermostatBathZeroTemperatureBaseline" />
-                                </label>
-                                <label class="form-field">
-                                    <span>Bath floor 1 baseline (°C)</span>
-                                    <InputNumber @bind-Value="_deviceSettings.ThermostatBathOneTemperatureBaseline" />
-                                </label>
-                                <label class="form-field">
-                                    <span>LLVP Gree baseline (°C)</span>
-                                    <InputNumber @bind-Value="_deviceSettings.LlvpGreeTemperatureBaseline" />
-                                </label>
-                                <label class="form-field">
-                                    <span>LLVP Hero baseline (°C)</span>
-                                    <InputNumber @bind-Value="_deviceSettings.LlvpHeroTemperatureBaseline" />
-                                </label>
-                                <label class="form-field">
-                                    <span>Dehumidifier target humidity baseline (%)</span>
-                                    <InputNumber @bind-Value="_deviceSettings.DehumidifierTargetHumidityBaseline" />
-                                </label>
+                                <NumberDropdown Label="Nibe heat offset baseline" Min="-5" Max="5" @bind-Value="_deviceSettings.HeatOffsetBaseline" />
+                                <NumberDropdown Label="Bath floor 0 baseline (°C)" Min="18" Max="28" @bind-Value="_deviceSettings.ThermostatBathZeroTemperatureBaseline" />
+                                <NumberDropdown Label="Bath floor 1 baseline (°C)" Min="18" Max="28" @bind-Value="_deviceSettings.ThermostatBathOneTemperatureBaseline" />
+                                <NumberDropdown Label="LLVP Gree baseline (°C)" Min="8" Max="20" @bind-Value="_deviceSettings.LlvpGreeTemperatureBaseline" />
+                                <NumberDropdown Label="LLVP Hero baseline (°C)" Min="16" Max="26" @bind-Value="_deviceSettings.LlvpHeroTemperatureBaseline" />
+                                <NumberDropdown Label="Dehumidifier target humidity baseline (%)" Min="40" Max="75" Step="5" @bind-Value="_deviceSettings.DehumidifierTargetHumidityBaseline" />
                             </div>
                         </div>
 

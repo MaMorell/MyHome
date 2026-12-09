@@ -160,6 +160,7 @@ h2 { margin: 7px 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -.6px
     .nav-symbol { font-size: 15px; width: 15px; }
     .topbar { min-height: 52px; padding: 0 20px; }
     .page-content { padding: 28px 20px 20px; }
+    .form-field .number-dropdown { min-height: 44px; font-size: 16px; }
 }
 @media (max-width: 550px) {
     .today-label { display: none; }

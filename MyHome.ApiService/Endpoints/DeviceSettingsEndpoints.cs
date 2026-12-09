@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using MyHome.Core.Interfaces;
 using MyHome.Core.Models.Entities.Profiles;
+using MyHome.Core.Services;
 
 namespace MyHome.ApiService.Endpoints;
 
@@ -17,8 +18,10 @@ public static class DeviceSettingsEndpoints
 
         app.MapPut("/profiles/device-settings/{id}", async (
             [FromServices] IRepository<DeviceSettingsProfile> repository,
+            [FromServices] HouseAutomationService houseAutomationService,
             Guid id,
-            [FromBody] DeviceSettingsProfile profile) =>
+            [FromBody] DeviceSettingsProfile profile,
+            CancellationToken cancellationToken) =>
         {
             if (id != profile.Id)
             {
@@ -26,6 +29,7 @@ public static class DeviceSettingsEndpoints
             }
 
             await repository.UpsertAsync(profile);
+            await houseAutomationService.RunCurrentPeriodAutomationAsync(cancellationToken);
             return Results.NoContent();
         });
     }

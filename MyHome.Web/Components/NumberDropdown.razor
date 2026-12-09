@@ -1,0 +1,27 @@
+@using System.Linq.Expressions
+@using Microsoft.AspNetCore.Components.Forms
+
+<label class="form-field">
+    <span>@Label</span>
+    <InputSelect class="number-dropdown" Value="Value" ValueChanged="ValueChanged" ValueExpression="ValueExpression">
+        @if (Value < Min || Value > Max || (Value - Min) % Step != 0)
+        {
+            <option value="@Value" disabled>@Value (current)</option>
+        }
+        @for (var option = Min; option <= Max; option += Step)
+        {
+            <option value="@option">@option</option>
+        }
+    </InputSelect>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public string Label { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public int Min { get; set; }
+    [Parameter, EditorRequired] public int Max { get; set; }
+    [Parameter] public int Step { get; set; } = 1;
+
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public Expression<Func<int>>? ValueExpression { get; set; }
+}
