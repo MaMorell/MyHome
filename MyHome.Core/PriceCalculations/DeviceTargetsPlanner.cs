@@ -26,16 +26,14 @@ public static class DeviceTargetsPlanner
         {
             settings = settings with
             {
-                ThermostatBathZeroTemperature = settings.ThermostatBathZeroTemperature - 4,
-                ThermostatBathOneTemperature = settings.ThermostatBathOneTemperature - 4
+                ThermostatBathTemperature = settings.ThermostatBathTemperature - 4
             };
         }
         else if (localTime.IsWeekdayMidDay() || localTime.IsEvening())
         {
             settings = settings with
             {
-                ThermostatBathZeroTemperature = settings.ThermostatBathZeroTemperature - 2,
-                ThermostatBathOneTemperature = settings.ThermostatBathOneTemperature - 2
+                ThermostatBathTemperature = settings.ThermostatBathTemperature - 2
             };
         }
 

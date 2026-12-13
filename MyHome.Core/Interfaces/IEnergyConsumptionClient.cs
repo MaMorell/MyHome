@@ -1,9 +1,9 @@
 namespace MyHome.Core.Interfaces;
 
 /// <summary>
-/// Reads energy measurements exposed by Home Assistant.
+/// Reads current energy consumption measurements.
 /// </summary>
-public interface IHomeAssistantEnergyClient
+public interface IEnergyConsumptionClient
 {
     Task<decimal> GetAccumulatedConsumptionCurrentHourAsync(
         CancellationToken cancellationToken = default);

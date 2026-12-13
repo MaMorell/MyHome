@@ -14,7 +14,7 @@ using MyHome.Core.PriceCalculations;
 namespace MyHome.Core.Services;
 
 public class HouseAutomationService(
-    IEnergySupplierRepository energySupplierRepository,
+    IEnergySupplierClient energySupplierClient,
     IHeatPumpClient heatPumpClient,
     IDehumidifierClient dehumidifierClient,
     [FromKeyedServices("thermostatBathOne")] IThermostatClient bathOneThermostat,
@@ -22,13 +22,13 @@ public class HouseAutomationService(
     [FromKeyedServices("llvpGree")] IThermostatClient llvpGreeThermostat,
     [FromKeyedServices("llvpHero")] IThermostatClient llvpHeroThermostat,
     IRepository<DeviceSettingsProfile> deviceSettingsRepository,
-    IHomeAssistantEnergyClient homeAssistantEnergyClient,
+    IEnergyConsumptionClient currentEnergyConsumptionClient,
     IRepository<AuditEvent> auditRepository,
     ILogger<HouseAutomationService> logger)
 {
     private const decimal HourlyConsumptionLimitKWH = 3;
 
-    private readonly IEnergySupplierRepository _energySupplierRepository = energySupplierRepository;
+    private readonly IEnergySupplierClient _energySupplierClient = energySupplierClient;
     private readonly IHeatPumpClient _heatPumpClient = heatPumpClient ?? throw new ArgumentNullException(nameof(heatPumpClient));
     private readonly IDehumidifierClient _dehumidifierClient = dehumidifierClient ?? throw new ArgumentNullException(nameof(dehumidifierClient));
     private readonly IThermostatClient _bathOneThermostat = bathOneThermostat;
@@ -36,7 +36,7 @@ public class HouseAutomationService(
     private readonly IThermostatClient _llvpGreeThermostat = llvpGreeThermostat;
     private readonly IThermostatClient _llvpHeroThermostat = llvpHeroThermostat;
     private readonly IRepository<DeviceSettingsProfile> _deviceSettingsRepository = deviceSettingsRepository;
-    private readonly IHomeAssistantEnergyClient _homeAssistantEnergyClient = homeAssistantEnergyClient ?? throw new ArgumentNullException(nameof(homeAssistantEnergyClient));
+    private readonly IEnergyConsumptionClient _currentEnergyConsumptionClient = currentEnergyConsumptionClient ?? throw new ArgumentNullException(nameof(currentEnergyConsumptionClient));
     private readonly IRepository<AuditEvent> _auditRepository = auditRepository;
     private readonly ILogger<HouseAutomationService> _logger = logger;
 
@@ -54,7 +54,7 @@ public class HouseAutomationService(
         _logger.LogInformation(
             "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, LevelExternal={LevelExternal} | " +
             "DeviceSettings: HeatOffset={HeatOffset}, ComfortMode={ComfortMode}, OpMode={OpMode}, " +
-            "BathZeroTemp={BathZeroTemp}, BathOneTemp={BathOneTemp}, LlvpGreeTemp={LlvpGreeTemp}, LlvpHeroTemp={LlvpHeroTemp}, " +
+            "BathTemp={BathTemp}, LlvpGreeTemp={LlvpGreeTemp}, LlvpHeroTemp={LlvpHeroTemp}, " +
             "DehumidifierTargetHumidity={DehumidifierTargetHumidity}",
             priceNow.StartsAt,
             priceNow.Total,
@@ -62,8 +62,7 @@ public class HouseAutomationService(
             deviceSettings.HeatOffset,
             deviceSettings.ComfortMode,
             deviceSettings.OpMode,
-            deviceSettings.ThermostatBathZeroTemperature,
-            deviceSettings.ThermostatBathOneTemperature,
+            deviceSettings.ThermostatBathTemperature,
             deviceSettings.LlvpGreeTemperature,
             deviceSettings.LlvpHeroTemperature,
             deviceSettings.DehumidifierTargetHumidity);
@@ -73,7 +72,7 @@ public class HouseAutomationService(
 
     private async Task<(IReadOnlyList<EnergyPrice> Prices, DeviceSettingsProfile Profile)> GetPlanningInputsAsync()
     {
-        var prices = (await _energySupplierRepository.GetEnergyPrices())
+        var prices = (await _energySupplierClient.GetEnergyPrices())
             .OrderBy(price => price.StartsAt)
             .ToList();
         var profile = await _deviceSettingsRepository.GetByIdAsync(EntityIdConstants.DeviceSettingsId)
@@ -88,10 +87,10 @@ public class HouseAutomationService(
             () => ConfigureHeatPump(deviceSettings, cancellationToken));
         var updateBathZeroThermostatTask = ExecuteDeviceUpdateSafely(
             "bath zero thermostat",
-            () => _bathZeroThermostat.UpdateSetTemperatureAsync(deviceSettings.ThermostatBathZeroTemperature));
+            () => _bathZeroThermostat.UpdateSetTemperatureAsync(deviceSettings.ThermostatBathTemperature));
         var updateBathOneThermostatTask = ExecuteDeviceUpdateSafely(
             "bath one thermostat",
-            () => _bathOneThermostat.UpdateSetTemperatureAsync(deviceSettings.ThermostatBathOneTemperature));
+            () => _bathOneThermostat.UpdateSetTemperatureAsync(deviceSettings.ThermostatBathTemperature));
         var updateLlvpGreeThermostatTask = ExecuteDeviceUpdateSafely(
             "llvp gree thermostat",
             () => _llvpGreeThermostat.UpdateSetTemperatureAsync(deviceSettings.LlvpGreeTemperature));
@@ -136,7 +135,7 @@ public class HouseAutomationService(
 
         try
         {
-            var accumulatedConsumptionCurrentHour = await _homeAssistantEnergyClient.GetAccumulatedConsumptionCurrentHourAsync(cancellationToken);
+            var accumulatedConsumptionCurrentHour = await _currentEnergyConsumptionClient.GetAccumulatedConsumptionCurrentHourAsync(cancellationToken);
             if (accumulatedConsumptionCurrentHour > HourlyConsumptionLimitKWH)
             {
                 _logger.LogInformation(

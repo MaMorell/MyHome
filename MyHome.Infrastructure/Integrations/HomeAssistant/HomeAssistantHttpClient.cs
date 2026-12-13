@@ -1,4 +1,3 @@
-using MyHome.Core.Interfaces;
 using MyHome.Core.Models.Integrations.HomeAssistant;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -10,7 +9,7 @@ namespace MyHome.Infrastructure.Integrations.HomeAssistant;
 /// state" and "call service" endpoints so device-specific clients can be built
 /// on top of it without each having to deal with HTTP/JSON directly.
 /// </summary>
-public class HomeAssistantClient(HttpClient httpClient) : IHomeAssistantClient
+public sealed class HomeAssistantHttpClient(HttpClient httpClient)
 {
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {

@@ -1,14 +1,61 @@
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
+using MyHome.Core.Interfaces;
+using MyHome.Core.Models.Audit;
 using MyHome.Core.Models.EnergySupplier;
 using MyHome.Core.Models.EnergySupplier.Enums;
 using MyHome.Core.Models.Entities.Profiles;
 using MyHome.Core.Models.Integrations.HeatPump;
 using MyHome.Core.PriceCalculations;
+using MyHome.Core.Services;
 
 namespace MyHome.Core.Tests;
 
 public class AutomationPreviewTests
 {
     private static readonly DateTimeOffset MondayMidday = new(2026, 1, 5, 11, 1, 0, TimeSpan.FromHours(1));
+
+    [Fact]
+    public async Task AutomationAppliesSharedFloorHeatTargetToBothBaths()
+    {
+        var price = new EnergyPrice
+        {
+            StartsAt = DateTimeOffset.Now.AddMinutes(-15),
+            Total = 0.1m,
+            Level = EnergyPriceLevel.Normal
+        };
+        var energySupplier = new Mock<IEnergySupplierClient>();
+        energySupplier.Setup(client => client.GetEnergyPrices())
+            .ReturnsAsync(new List<EnergyPrice> { price });
+        var repository = new Mock<IRepository<DeviceSettingsProfile>>();
+        repository.Setup(repo => repo.GetByIdAsync(It.IsAny<Guid>()))
+            .ReturnsAsync(new DeviceSettingsProfile { ThermostatBathTemperatureBaseline = 26 });
+        var bathZero = new Mock<IThermostatClient>();
+        var bathOne = new Mock<IThermostatClient>();
+        int? appliedTemperature = null;
+        bathZero.Setup(client => client.UpdateSetTemperatureAsync(It.IsAny<int>()))
+            .Callback<int>(temperature => appliedTemperature = temperature)
+            .Returns(Task.CompletedTask);
+        var service = new HouseAutomationService(
+            energySupplier.Object,
+            Mock.Of<IHeatPumpClient>(),
+            Mock.Of<IDehumidifierClient>(),
+            bathOne.Object,
+            bathZero.Object,
+            Mock.Of<IThermostatClient>(),
+            Mock.Of<IThermostatClient>(),
+            repository.Object,
+            Mock.Of<IEnergyConsumptionClient>(),
+            Mock.Of<IRepository<AuditEvent>>(),
+            NullLogger<HouseAutomationService>.Instance);
+
+        await service.RunCurrentPeriodAutomationAsync();
+
+        Assert.NotNull(appliedTemperature);
+        Assert.Contains(appliedTemperature.Value, new[] { 22, 24, 26 });
+        bathZero.Verify(client => client.UpdateSetTemperatureAsync(appliedTemperature.Value), Times.Once);
+        bathOne.Verify(client => client.UpdateSetTemperatureAsync(appliedTemperature.Value), Times.Once);
+    }
 
     [Theory]
     [InlineData(2026, 11, 6, 0, 0, 0, 1, OpMode.Manual)]
@@ -40,14 +87,14 @@ public class AutomationPreviewTests
     }
 
     [Theory]
-    [InlineData(EnergyPriceLevel.VeryCheap, 2, 26, 28, 14, 23, 63, ComfortMode.Normal, OpMode.Auto)]
-    [InlineData(EnergyPriceLevel.Cheap, 1, 25, 27, 13, 22, 64, ComfortMode.Normal, OpMode.Auto)]
-    [InlineData(EnergyPriceLevel.Normal, 0, 24, 26, 12, 21, 65, ComfortMode.Economy, OpMode.Auto)]
-    [InlineData(EnergyPriceLevel.Expensive, -2, 22, 24, 10, 19, 67, ComfortMode.Economy, OpMode.Manual)]
-    [InlineData(EnergyPriceLevel.VeryExpensive, -4, 20, 22, 8, 17, 69, ComfortMode.Economy, OpMode.Manual)]
-    [InlineData(EnergyPriceLevel.Unknown, 0, 24, 26, 12, 21, 65, ComfortMode.Economy, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.VeryCheap, 27, 13, 23, 61, ComfortMode.Normal, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.Cheap, 25, 12, 22, 63, ComfortMode.Normal, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.Normal, 23, 11, 21, 65, ComfortMode.Economy, OpMode.Auto)]
+    [InlineData(EnergyPriceLevel.Expensive, 21, 10, 20, 67, ComfortMode.Economy, OpMode.Manual)]
+    [InlineData(EnergyPriceLevel.VeryExpensive, 19, 9, 19, 69, ComfortMode.Economy, OpMode.Manual)]
+    [InlineData(EnergyPriceLevel.Unknown, 23, 11, 21, 65, ComfortMode.Economy, OpMode.Auto)]
     public void ExternalPriceLevelsChangeDeviceTargets(
-        EnergyPriceLevel level, int offset, int bathZero, int bathOne, int llvpGree, int llvpHero, int humidity,
+        EnergyPriceLevel level, int bath, int llvpGree, int llvpHero, int humidity,
         ComfortMode comfortMode, OpMode opMode)
     {
         var time = new DateTimeOffset(2026, 1, 4, 5, 0, 0, TimeSpan.FromHours(1));
@@ -55,9 +102,8 @@ public class AutomationPreviewTests
 
         var targets = DeviceTargetsPlanner.Create(price, [price], new DeviceSettingsProfile(), time);
 
-        Assert.Equal(offset, targets.HeatOffset);
-        Assert.Equal(bathZero, targets.ThermostatBathZeroTemperature);
-        Assert.Equal(bathOne, targets.ThermostatBathOneTemperature);
+        Assert.Equal(0, targets.HeatOffset);
+        Assert.Equal(bath, targets.ThermostatBathTemperature);
         Assert.Equal(llvpGree, targets.LlvpGreeTemperature);
         Assert.Equal(llvpHero, targets.LlvpHeroTemperature);
         Assert.Equal(humidity, targets.DehumidifierTargetHumidity);
@@ -79,8 +125,7 @@ public class AutomationPreviewTests
 
         Assert.Equal(ComfortMode.Economy, targets.ComfortMode);
         Assert.Equal(OpMode.Manual, targets.OpMode);
-        Assert.Equal(24, targets.ThermostatBathZeroTemperature);
-        Assert.Equal(26, targets.ThermostatBathOneTemperature);
+        Assert.Equal(25, targets.ThermostatBathTemperature);
     }
 
     [Fact]
@@ -98,9 +143,8 @@ public class AutomationPreviewTests
 
         Assert.Equal(ComfortMode.Economy, targets.ComfortMode);
         Assert.Equal(OpMode.Auto, targets.OpMode);
-        Assert.Equal(21, targets.ThermostatBathZeroTemperature);
-        Assert.Equal(23, targets.ThermostatBathOneTemperature);
-        Assert.Equal(13, targets.LlvpGreeTemperature);
+        Assert.Equal(21, targets.ThermostatBathTemperature);
+        Assert.Equal(12, targets.LlvpGreeTemperature);
         Assert.Equal(22, targets.LlvpHeroTemperature);
     }
 }

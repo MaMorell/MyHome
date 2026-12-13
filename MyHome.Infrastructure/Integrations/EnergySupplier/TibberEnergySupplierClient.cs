@@ -8,7 +8,7 @@ using Tibber.Sdk;
 
 namespace MyHome.Infrastructure.Integrations.EnergySupplier;
 
-public class TibberEnergySupplierRepository(TibberApiClient tibberApiClient, IMemoryCache memoryCache) : IEnergySupplierRepository
+public class TibberEnergySupplierClient(TibberApiClient tibberApiClient, IMemoryCache memoryCache) : IEnergySupplierClient
 {
     public async Task<ICollection<EnergyPrice>> GetEnergyPrices()
     {
@@ -28,19 +28,6 @@ public class TibberEnergySupplierRepository(TibberApiClient tibberApiClient, IMe
         });
 
         return cachedPrices ?? ReadOnlyCollection<EnergyPrice>.Empty;
-    }
-
-    private static DateTime GetEnergyPricesCacheExpirationTime(TibberApiQueryResponse queryResponse)
-    {
-        var now = DateTime.Now;
-
-        var pricePublicationTime = now.Date.AddHours(13);
-        
-        var hasTomorrowPrices = queryResponse.Data.Viewer.Home?.CurrentSubscription?.PriceInfo?.Tomorrow?.Any() == true;
-
-        return hasTomorrowPrices
-            ? pricePublicationTime.AddDays(1)
-            : now < pricePublicationTime ? pricePublicationTime : now.AddMinutes(5);
     }
 
     public async Task<ICollection<EnergyConsumptionHour>> GetEnergyConsumption(DateOnly day)
@@ -65,6 +52,19 @@ public class TibberEnergySupplierRepository(TibberApiClient tibberApiClient, IMe
         });
 
         return cachedConsumption ?? ReadOnlyCollection<EnergyConsumptionHour>.Empty;
+    }
+
+    private static DateTime GetEnergyPricesCacheExpirationTime(TibberApiQueryResponse queryResponse)
+    {
+        var now = DateTime.Now;
+
+        var pricePublicationTime = now.Date.AddHours(13);
+
+        var hasTomorrowPrices = queryResponse.Data.Viewer.Home?.CurrentSubscription?.PriceInfo?.Tomorrow?.Any() == true;
+
+        return hasTomorrowPrices
+            ? pricePublicationTime.AddDays(1)
+            : now < pricePublicationTime ? pricePublicationTime : now.AddMinutes(5);
     }
 
     private async Task<Guid> GetHomeId()

@@ -23,9 +23,8 @@ public static class WebApplicationBuilderExtensions
     {
         services.AddSingleton<IRepository<AuditEvent>, InMemoryRepository<AuditEvent>>();
         services.AddScoped<IRepository<DeviceSettingsProfile>, FileRepository<DeviceSettingsProfile>>();
-        services.AddScoped<IEnergySupplierRepository, TibberEnergySupplierRepository>();
+        services.AddScoped<IEnergySupplierClient, TibberEnergySupplierClient>();
 
-        services.AddScoped<EnergySupplierService>();
         services.AddScoped<HouseAutomationService>();
         services.AddScoped<DeviceTargetsFactory>();
 
@@ -87,23 +86,23 @@ public static class WebApplicationBuilderExtensions
         services.AddTransient<HomeAssistantAuthHandler>();
 
         services
-            .AddHttpClient<IHomeAssistantClient, HomeAssistantClient>(httpClient =>
+            .AddHttpClient<HomeAssistantHttpClient>(httpClient =>
                 httpClient.BaseAddress = homeAssistantOptions.BaseAddress)
             .AddHttpMessageHandler<HomeAssistantAuthHandler>();
 
-        services.AddScoped<IHomeAssistantEnergyClient, HomeAssistantEnergyClient>();
+        services.AddScoped<IEnergyConsumptionClient, HomeAssistantEnergyClient>();
         services.AddScoped<IDehumidifierClient, DehumidifierClient>();
         services.AddKeyedScoped<IThermostatClient>("thermostatBathZero", (sp, _) =>
             new ThermostatClient(
-                sp.GetRequiredService<IHomeAssistantClient>(),
+                sp.GetRequiredService<HomeAssistantHttpClient>(),
                 "climate.thermostat_bath0_thermostat"));
         services.AddKeyedScoped<IThermostatClient>("llvpGree", (sp, _) =>
             new ThermostatClient(
-                sp.GetRequiredService<IHomeAssistantClient>(),
+                sp.GetRequiredService<HomeAssistantHttpClient>(),
                 "climate.c03937056c70"));
         services.AddKeyedScoped<IThermostatClient>("llvpHero", (sp, _) =>
             new ThermostatClient(
-                sp.GetRequiredService<IHomeAssistantClient>(),
+                sp.GetRequiredService<HomeAssistantHttpClient>(),
                 "climate.living_room_hero_pumpen"));
 
         return services;

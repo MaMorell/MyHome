@@ -2,7 +2,7 @@
 
 namespace MyHome.Core.Interfaces;
 
-public interface IEnergySupplierRepository
+public interface IEnergySupplierClient
 {
     Task<ICollection<EnergyPrice>> GetEnergyPrices();
 

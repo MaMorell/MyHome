@@ -7,8 +7,7 @@ public class DeviceSettingsProfile : IEntity
 {
     public Guid Id { get; set; }
     public int HeatOffsetBaseline { get; set; } = 0;
-    public int ThermostatBathZeroTemperatureBaseline { get; set; } = 23;
-    public int ThermostatBathOneTemperatureBaseline { get; set; } = 25;
+    public int ThermostatBathTemperatureBaseline { get; set; } = 23;
     public int LlvpGreeTemperatureBaseline { get; set; } = 11;
     public int LlvpHeroTemperatureBaseline { get; set; } = 21;
     public int DehumidifierTargetHumidityBaseline { get; set; } = 65;
@@ -27,7 +26,7 @@ public class ComfortModeProfile : IDeviceProfile<ComfortMode>
 
 public class OpModeProfile : IDeviceProfile<OpMode>
 {
-    public decimal MaxPriceAutoMode { get; set; } = 0.5m;
+    public decimal MaxPriceAutoMode { get; set; } = 0.8m;
 
     public OpMode VeryExpensive { get; set; } = OpMode.Manual;
     public OpMode Expensive { get; set; } = OpMode.Manual;

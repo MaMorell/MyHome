@@ -9,10 +9,10 @@ public class ThermostatClient : IThermostatClient
 {
     private const string TemperatureAttribute = "temperature";
 
-    private readonly IHomeAssistantClient _homeAssistantClient;
+    private readonly HomeAssistantHttpClient _homeAssistantClient;
     private readonly string _entityId;
 
-    public ThermostatClient(IHomeAssistantClient homeAssistantClient, string entityId)
+    public ThermostatClient(HomeAssistantHttpClient homeAssistantClient, string entityId)
     {
         _homeAssistantClient = homeAssistantClient ?? throw new ArgumentNullException(nameof(homeAssistantClient));
         _entityId = entityId ?? throw new ArgumentNullException(nameof(entityId));

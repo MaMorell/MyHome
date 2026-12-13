@@ -7,8 +7,8 @@ namespace MyHome.Infrastructure.Integrations.HomeAssistant;
 /// Reads the Tibber Pulse accumulated consumption for the current hour
 /// through Home Assistant.
 /// </summary>
-public sealed class HomeAssistantEnergyClient(IHomeAssistantClient homeAssistantClient)
-    : IHomeAssistantEnergyClient
+public sealed class HomeAssistantEnergyClient(HomeAssistantHttpClient homeAssistantClient)
+    : IEnergyConsumptionClient
 {
     public const string AccumulatedConsumptionCurrentHourEntityId =
         "sensor.tibber_pulse_hemmet_accumulated_consumption_current_hour";
