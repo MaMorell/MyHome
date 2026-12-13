@@ -49,7 +49,7 @@ public class HouseAutomationCoordinator(
         var priceNow = EnergyPriceCalculator.GetForSpecificDate(now, prices);
 
         var deviceSettings = DeviceTargetsPlanner.Create(priceNow, prices, profile, now);
-        deviceSettings = await ApplyConsumptionOverride(deviceSettings, profile, now, cancellationToken);
+        deviceSettings = await ApplyDemandChargeMitigation(deviceSettings, profile, now, cancellationToken);
 
         _logger.LogInformation(
             "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, LevelExternal={LevelExternal} | " +
@@ -122,7 +122,7 @@ public class HouseAutomationCoordinator(
         }
     }
 
-    private async Task<DeviceTargets> ApplyConsumptionOverride(
+    private async Task<DeviceTargets> ApplyDemandChargeMitigation(
         DeviceTargets settings,
         DeviceSettingsProfile profile,
         DateTimeOffset at,
@@ -139,14 +139,13 @@ public class HouseAutomationCoordinator(
             if (accumulatedConsumptionCurrentHour > HourlyConsumptionLimitKWH)
             {
                 _logger.LogInformation(
-                    "Accumulated Consumption Current Hour {Consumption} is above the threshold {Threshold} kWh. " +
-                    "Applying Max savings",
+                    "Accumulated Consumption Current Hour {Consumption} is above the threshold {Threshold} kWh.",
                     accumulatedConsumptionCurrentHour,
                     HourlyConsumptionLimitKWH);
 
                 await _auditRepository.UpsertAsync(new AuditEvent
                 {
-                    Description = "Accumulated consumption current hour exceeded threshold. Applying Max savings",
+                    Description = "Accumulated consumption current hour exceeded threshold. Setting EnergyPriceLevel to VeryExpensive",
                     NewValue = accumulatedConsumptionCurrentHour,
                     OldValue = HourlyConsumptionLimitKWH
                 });
