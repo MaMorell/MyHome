@@ -1,11 +1,12 @@
 using MyHome.Core.Interfaces;
+using System.Globalization;
 
 namespace MyHome.Infrastructure.Integrations.HomeAssistant;
 
 /// <summary>
 /// Client for controlling a climate entity via Home Assistant.
 /// </summary>
-public class ThermostatClient : IThermostatClient
+public class ThermostatClient : IThermostatClient, IFanSpeedClient
 {
     private const string TemperatureAttribute = "temperature";
 
@@ -37,5 +38,14 @@ public class ThermostatClient : IThermostatClient
             "set_temperature",
             new { entity_id = _entityId, temperature },
             CancellationToken.None);
+    }
+
+    public async Task SetFanSpeedAsync(int speed, CancellationToken cancellationToken = default)
+    {
+        await _homeAssistantClient.CallServiceAsync(
+            "climate",
+            "set_fan_mode",
+            new { entity_id = _entityId, fan_mode = speed.ToString(CultureInfo.InvariantCulture) },
+            cancellationToken);
     }
 }

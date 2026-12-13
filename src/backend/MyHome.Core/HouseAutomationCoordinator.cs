@@ -21,6 +21,7 @@ public class HouseAutomationCoordinator(
     [FromKeyedServices("thermostatBathZero")] IThermostatClient bathZeroThermostat,
     [FromKeyedServices("llvpGree")] IThermostatClient llvpGreeThermostat,
     [FromKeyedServices("llvpHero")] IThermostatClient llvpHeroThermostat,
+    IFanSpeedClient llvpHeroFan,
     IRepository<DeviceSettingsProfile> deviceSettingsRepository,
     IEnergyConsumptionClient currentEnergyConsumptionClient,
     IRepository<AuditEvent> auditRepository,
@@ -35,6 +36,7 @@ public class HouseAutomationCoordinator(
     private readonly IThermostatClient _bathZeroThermostat = bathZeroThermostat;
     private readonly IThermostatClient _llvpGreeThermostat = llvpGreeThermostat;
     private readonly IThermostatClient _llvpHeroThermostat = llvpHeroThermostat;
+    private readonly IFanSpeedClient _llvpHeroFan = llvpHeroFan;
     private readonly IRepository<DeviceSettingsProfile> _deviceSettingsRepository = deviceSettingsRepository;
     private readonly IEnergyConsumptionClient _currentEnergyConsumptionClient = currentEnergyConsumptionClient ?? throw new ArgumentNullException(nameof(currentEnergyConsumptionClient));
     private readonly IRepository<AuditEvent> _auditRepository = auditRepository;
@@ -70,6 +72,8 @@ public class HouseAutomationCoordinator(
         await ApplyDeviceSettings(deviceSettings, cancellationToken);
     }
 
+    private static int GetHeroFanSpeed(TimeOnly now) => now.IsBetween(new TimeOnly(18, 0), new TimeOnly(22, 0)) ? 3 : 4;
+
     private async Task<(IReadOnlyList<EnergyPrice> Prices, DeviceSettingsProfile Profile)> GetPlanningInputsAsync()
     {
         var prices = (await _energySupplierClient.GetEnergyPrices())
@@ -97,6 +101,9 @@ public class HouseAutomationCoordinator(
         var updateLlvpHeroThermostatTask = ExecuteDeviceUpdateSafely(
             "llvp hero thermostat",
             () => _llvpHeroThermostat.UpdateSetTemperatureAsync(deviceSettings.LlvpHeroTemperature));
+        var updateLlvpHeroFanTask = ExecuteDeviceUpdateSafely(
+            "llvp hero fan",
+            () => _llvpHeroFan.SetFanSpeedAsync(GetHeroFanSpeed(TimeOnly.FromDateTime(DateTime.Now)), cancellationToken));
         var configureDehumidifierTask = ExecuteDeviceUpdateSafely(
             "dehumidifier",
             () => _dehumidifierClient.SetTargetHumidityAsync(deviceSettings.DehumidifierTargetHumidity, cancellationToken));
@@ -107,6 +114,7 @@ public class HouseAutomationCoordinator(
             updateBathOneThermostatTask,
             updateLlvpGreeThermostatTask,
             updateLlvpHeroThermostatTask,
+            updateLlvpHeroFanTask,
             configureDehumidifierTask);
     }
 

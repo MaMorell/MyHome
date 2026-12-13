@@ -100,10 +100,14 @@ public static class WebApplicationBuilderExtensions
             new ThermostatClient(
                 sp.GetRequiredService<HomeAssistantHttpClient>(),
                 "climate.c03937056c70"));
-        services.AddKeyedScoped<IThermostatClient>("llvpHero", (sp, _) =>
+        services.AddKeyedScoped("llvpHero", (sp, _) =>
             new ThermostatClient(
                 sp.GetRequiredService<HomeAssistantHttpClient>(),
                 "climate.living_room_hero_pumpen"));
+        services.AddKeyedScoped<IThermostatClient>("llvpHero", (sp, _) =>
+            sp.GetRequiredKeyedService<ThermostatClient>("llvpHero"));
+        services.AddScoped<IFanSpeedClient>(sp =>
+            sp.GetRequiredKeyedService<ThermostatClient>("llvpHero"));
 
         return services;
     }
