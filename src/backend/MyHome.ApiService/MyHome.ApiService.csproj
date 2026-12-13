@@ -10,7 +10,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\MyHome.Core\MyHome.Core.csproj" />
 		<ProjectReference Include="..\MyHome.Infrastructure\MyHome.Infrastructure.csproj" />
-		<ProjectReference Include="..\MyHome.ServiceDefaults\MyHome.ServiceDefaults.csproj" />
+		<ProjectReference Include="..\..\hosting\MyHome.ServiceDefaults\MyHome.ServiceDefaults.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

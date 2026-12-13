@@ -13,7 +13,7 @@ param(
 $PI_IP = "10.10.10.113"
 $PI_USER = "mormat"
 $REMOTE_DIR = "/home/$PI_USER/docker/myhomeapp"
-$COMPOSE_SOURCE = "./src/MyHome.AppHost/aspire-output/docker-compose.yaml"
+$COMPOSE_SOURCE = "./src/hosting/MyHome.AppHost/aspire-output/docker-compose.yaml"
 $STAGE_DIR = "$env:TEMP\MyHomeDeploy"
 $API_TAR = "$STAGE_DIR\myhome-api.tar.gz"
 $WEB_TAR = "$STAGE_DIR\myhome-web.tar.gz"
@@ -28,8 +28,8 @@ Write-Host "🚀 1. Generating Aspire Docker Compose file..." -ForegroundColor C
 aspire publish
 
 Write-Host "🚀 2. Building ARM64 Archives..." -ForegroundColor Cyan
-dotnet publish "./src/MyHome.ApiService/MyHome.ApiService.csproj" --os linux --arch arm64 /t:PublishContainer -p:ContainerArchiveOutputPath="$API_TAR" -p:ContainerRepository="myhome-api"
-dotnet publish "./src/MyHome.Web/MyHome.Web.csproj" --os linux --arch arm64 /t:PublishContainer -p:ContainerArchiveOutputPath="$WEB_TAR" -p:ContainerRepository="myhome-web"
+dotnet publish "./src/backend/MyHome.ApiService/MyHome.ApiService.csproj" --os linux --arch arm64 /t:PublishContainer -p:ContainerArchiveOutputPath="$API_TAR" -p:ContainerRepository="myhome-api"
+dotnet publish "./src/frontend/MyHome.Web/MyHome.Web.csproj" --os linux --arch arm64 /t:PublishContainer -p:ContainerArchiveOutputPath="$WEB_TAR" -p:ContainerRepository="myhome-web"
 
 Write-Host "📝 3. Creating .env file (Linux Line Endings)..." -ForegroundColor Cyan
 $EnvContent = @(

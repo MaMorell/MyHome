@@ -1,6 +1,6 @@
 {
   "appHost": {
-    "path": "src/MyHome.AppHost/MyHome.AppHost.csproj"
+    "path": "src/hosting/MyHome.AppHost/MyHome.AppHost.csproj"
   },
   "sdk": {
     "version": "17.0.1"

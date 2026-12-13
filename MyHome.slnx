@@ -1,15 +1,17 @@
 <Solution>
   <Folder Name="/backend/">
-    <Project Path="src/MyHome.ApiService/MyHome.ApiService.csproj" />
-    <Project Path="src/MyHome.Core/MyHome.Core.csproj" />
-    <Project Path="src/MyHome.Infrastructure/MyHome.Infrastructure.csproj" />
+    <Project Path="src/backend/MyHome.ApiService/MyHome.ApiService.csproj" />
+    <Project Path="src/backend/MyHome.Core/MyHome.Core.csproj" />
+    <Project Path="src/backend/MyHome.Infrastructure/MyHome.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/hosting/">
-    <Project Path="src/MyHome.AppHost/MyHome.AppHost.csproj" />
-    <Project Path="src/MyHome.ServiceDefaults/MyHome.ServiceDefaults.csproj" />
-    <Project Path="src/MyHome.Web/MyHome.Web.csproj" />
+    <Project Path="src/hosting/MyHome.AppHost/MyHome.AppHost.csproj" />
+    <Project Path="src/hosting/MyHome.ServiceDefaults/MyHome.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/frontend/">
+    <Project Path="src/frontend/MyHome.Web/MyHome.Web.csproj" />
   </Folder>
   <Folder Name="/shared/">
-    <Project Path="src/MyHome.Core.Models/MyHome.Core.Models.csproj" />
+    <Project Path="src/shared/MyHome.Core.Models/MyHome.Core.Models.csproj" />
   </Folder>
 </Solution>

@@ -32,21 +32,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          aspire publish --apphost src/MyHome.AppHost/MyHome.AppHost.csproj \
+          aspire publish --apphost src/hosting/MyHome.AppHost/MyHome.AppHost.csproj \
             --output-path "$COMPOSE_DIR" --non-interactive
           mkdir -p "$ARTIFACT_DIR"
           cp "$COMPOSE_DIR/docker-compose.yaml" "$ARTIFACT_DIR/docker-compose.yml"
 
       - name: Build API container archive
         run: |
-          dotnet publish src/MyHome.ApiService/MyHome.ApiService.csproj \
+          dotnet publish src/backend/MyHome.ApiService/MyHome.ApiService.csproj \
             --configuration Release --os linux --arch arm64 /t:PublishContainer \
             -p:ContainerArchiveOutputPath="$ARTIFACT_DIR/myhome-api.tar.gz" \
             -p:ContainerRepository=myhome-api -p:ContainerImageTag=latest
 
       - name: Build web container archive
         run: |
-          dotnet publish src/MyHome.Web/MyHome.Web.csproj \
+          dotnet publish src/frontend/MyHome.Web/MyHome.Web.csproj \
             --configuration Release --os linux --arch arm64 /t:PublishContainer \
             -p:ContainerArchiveOutputPath="$ARTIFACT_DIR/myhome-web.tar.gz" \
             -p:ContainerRepository=myhome-web -p:ContainerImageTag=latest
