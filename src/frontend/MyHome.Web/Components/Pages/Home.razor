@@ -7,6 +7,7 @@
 @using MyHome.Core.Models.EnergySupplier
 @using MyHome.Core.Models.EnergySupplier.Enums
 @using MyHome.Core.Models.Integrations.HeatPump
+@using MyHome.Core.Models.Integrations.Thermostats
 @using MyHome.Web.Services
 @using MyHome.Core.Models.Audit
 @inject EnergyDashboardClient Dashboard
@@ -27,6 +28,7 @@
         <nav aria-label="Dashboard navigation">
             <a class="nav-link active" href="#overview"><span class="nav-symbol">◫</span> Overview</a>
             <a class="nav-link" href="#prices"><span class="nav-symbol">▥</span> Price explorer</a>
+            <a class="nav-link" href="#device-usage"><span class="nav-symbol">◷</span> Device usage</a>
             <a class="nav-link" href="#device-settings"><span class="nav-symbol">⚙</span> Device settings</a>
             <a class="nav-link" href="#audit-events"><span class="nav-symbol">⌛</span> Activity log</a>
         </nav>
@@ -53,8 +55,8 @@
                     <h1>Energy overview<span class="heading-dot">.</span></h1>
                     <p>Know what your energy costs, and when it pays to use it.</p>
                 </div>
-                <button class="refresh-button" type="button" @onclick="RefreshAllAsync" disabled="@_loading">
-                    <span aria-hidden="true">↻</span> @(_loading ? "Loading..." : "Refresh data")
+                <button class="refresh-button" type="button" @onclick="RefreshAllAsync" disabled="@(_loading || _deviceRuntimeLoading)">
+                    <span aria-hidden="true">↻</span> @(_loading || _deviceRuntimeLoading ? "Loading..." : "Refresh data")
                 </button>
             </div>
 
@@ -179,6 +181,85 @@
                 else
                 {
                     <div class="empty-state">No prices are available for @(_showTomorrow ? "tomorrow yet. Tibber usually publishes tomorrow's prices in the afternoon." : "today.")</div>
+                }
+            </section>
+
+            <section class="panel usage-panel" id="device-usage" aria-labelledby="device-usage-title">
+                <div class="panel-header">
+                    <div>
+                        <div class="section-kicker">DEVICE HISTORY</div>
+                        <h2 id="device-usage-title">Device usage</h2>
+                        <p>Bath 1 floor heating (Ebeco) running time so far this month.</p>
+                    </div>
+                </div>
+
+                @if (_deviceRuntimeLoading)
+                {
+                    <div class="loading-state" role="status">Loading device usage...</div>
+                }
+                else if (_deviceRuntimeError is not null)
+                {
+                    <div class="alert" role="alert">
+                        <strong>Device usage could not be loaded.</strong>
+                        <span>@_deviceRuntimeError</span>
+                    </div>
+                }
+                else if (_deviceRuntime is not null && _deviceRuntime.Entries.Count > 0)
+                {
+                    var runtimeEntries = _deviceRuntime.Entries.OrderBy(entry => entry.Date).ToList();
+                    var runtimeMax = Math.Max(1, runtimeEntries.Max(entry => entry.TotalMinutes));
+                    var runtimeTotal = runtimeEntries.Sum(entry => entry.TotalMinutes);
+                    var busiest = runtimeEntries.MaxBy(entry => entry.TotalMinutes)!;
+
+                    <div class="stat-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">TOTAL RUNNING TIME</span>
+                            <strong class="stat-value">@Duration(runtimeTotal)</strong>
+                            <span class="stat-note">@_deviceRuntime.From.ToString("d MMM", CultureInfo.InvariantCulture) – @_deviceRuntime.To.ToString("d MMM", CultureInfo.InvariantCulture)</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">DAILY AVERAGE</span>
+                            <strong class="stat-value">@Duration(runtimeTotal / runtimeEntries.Count)</strong>
+                            <span class="stat-note">@Minutes(runtimeTotal / runtimeEntries.Count / 1440 * 100)% of the day</span>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-label">BUSIEST DAY</span>
+                            <strong class="stat-value">@Duration(busiest.TotalMinutes)</strong>
+                            <span class="stat-note">@busiest.Date.ToString("d MMM", CultureInfo.InvariantCulture)</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-frame usage-frame">
+                        <div class="chart-y-label">hours / day</div>
+                        <div class="chart-plot usage-plot" role="img" aria-label="Daily running time this month, up to @Duration(runtimeMax)">
+                            <div class="chart-gridline top"><span>@Minutes(runtimeMax / 60)</span></div>
+                            <div class="chart-gridline middle"><span>@Minutes(runtimeMax / 120)</span></div>
+                            <div class="chart-gridline zero" style="bottom:0"><span>0</span></div>
+                            @foreach (var entry in runtimeEntries)
+                            {
+                                <div class="chart-slot">
+                                    <div class="usage-bar @(entry.TotalMinutes >= runtimeMax ? "peak" : "")"
+                                         style="@UsageBarStyle(entry.TotalMinutes, runtimeMax)"
+                                         title="@entry.Date.ToString("ddd d MMM", CultureInfo.InvariantCulture) — @Duration(entry.TotalMinutes)"></div>
+                                </div>
+                            }
+                        </div>
+                        <div class="chart-axis">
+                            @for (var i = 0; i < runtimeEntries.Count; i++)
+                            {
+                                <div class="axis-slot">
+                                    @if (i % 5 == 0)
+                                    {
+                                        <span>@runtimeEntries[i].Date.ToString("d MMM", CultureInfo.InvariantCulture)</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="empty-state">No device usage data is available for this month yet.</div>
                 }
             </section>
 
@@ -404,6 +485,9 @@
     private bool _loading = true;
     private bool _consumptionLoading = true;
     private bool _showTomorrow;
+    private DeviceRuntime? _deviceRuntime;
+    private string? _deviceRuntimeError;
+    private bool _deviceRuntimeLoading = true;
 
     private DateOnly SelectedDay => _today.AddDays(_showTomorrow ? 1 : 0);
     private IReadOnlyList<EnergyConsumptionEntry> VisiblePrices => _prices
@@ -449,7 +533,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        await Task.WhenAll(RefreshAsync(), LoadConsumptionAsync(), LoadDeviceSettingsAsync(), LoadAuditEventsAsync());
+        await Task.WhenAll(RefreshAsync(), LoadConsumptionAsync(), LoadDeviceSettingsAsync(), LoadAuditEventsAsync(), LoadDeviceRuntimeAsync());
     }
 
     private async Task SelectDayAsync(bool showTomorrow)
@@ -464,7 +548,26 @@
     }
 
     private async Task RefreshAllAsync() =>
-        await Task.WhenAll(RefreshAsync(), LoadConsumptionAsync(), LoadAuditEventsAsync());
+        await Task.WhenAll(RefreshAsync(), LoadConsumptionAsync(), LoadAuditEventsAsync(), LoadDeviceRuntimeAsync());
+
+    private async Task LoadDeviceRuntimeAsync()
+    {
+        _deviceRuntimeLoading = true;
+        _deviceRuntimeError = null;
+
+        try
+        {
+            _deviceRuntime = await Dashboard.GetBathOneRuntimeAsync();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException)
+        {
+            Logger.LogError(ex, "Could not load Ebeco device runtime");
+            _deviceRuntime = null;
+            _deviceRuntimeError = "Device usage is unavailable.";
+        }
+
+        _deviceRuntimeLoading = false;
+    }
 
     private async Task LoadDeviceSettingsAsync()
     {
@@ -568,6 +671,16 @@
 
     private static string Price(decimal value) => value.ToString("0.00", NumberCulture);
     private static string Quantity(decimal value) => value.ToString("0.#", NumberCulture);
+    private static string Minutes(decimal value) => value.ToString("0.#", NumberCulture);
+
+    private static string Duration(decimal minutes)
+    {
+        var total = (int)Math.Round(minutes);
+        return total < 60 ? $"{total} min" : $"{total / 60} h {total % 60:00} min";
+    }
+
+    private static string UsageBarStyle(decimal minutes, decimal max) =>
+        FormattableString.Invariant($"bottom:0%;height:{Math.Max(0, minutes) / max * 100:0.##}%");
 
     private static string LevelName(EnergyPriceLevel level) => level switch
     {

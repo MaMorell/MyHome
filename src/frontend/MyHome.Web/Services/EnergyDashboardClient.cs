@@ -1,4 +1,5 @@
 using MyHome.Core.Models.EnergySupplier;
+using MyHome.Core.Models.Integrations.Thermostats;
 
 namespace MyHome.Web.Services;
 
@@ -13,4 +14,9 @@ public sealed class EnergyDashboardClient(HttpClient httpClient)
         await httpClient.GetFromJsonAsync<List<EnergyConsumptionHour>>(
             $"energysupplier/energyconsumption/{day:yyyy-MM-dd}", cancellationToken) ??
         throw new InvalidOperationException("The energy consumption response was empty.");
+
+    public async Task<DeviceRuntime> GetBathOneRuntimeAsync(CancellationToken cancellationToken = default) =>
+        await httpClient.GetFromJsonAsync<DeviceRuntime>(
+            "devices/thermostat-bath-one/runtime", cancellationToken) ??
+        throw new InvalidOperationException("The device runtime response was empty.");
 }

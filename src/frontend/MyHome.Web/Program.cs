@@ -34,7 +34,7 @@ builder.Services.AddHttpClient<AuditEventsClient>(client =>
 var app = builder.Build();
 
 app.UseExceptionHandler("/error");
-app.UseStaticFiles();
+app.MapStaticAssets();
 app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
