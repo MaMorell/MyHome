@@ -3,7 +3,7 @@ using MyHome.Core.Models.Audit;
 using MyHome.Core.Models.Entities;
 using MyHome.Core.Models.Entities.Profiles;
 using MyHome.Core.PriceCalculations;
-using MyHome.Core.Services;
+using MyHome.Core;
 using MyHome.Infrastructure;
 using MyHome.Infrastructure.Http;
 using MyHome.Infrastructure.Integrations.EnergySupplier;
@@ -25,7 +25,7 @@ public static class WebApplicationBuilderExtensions
         services.AddScoped<IRepository<DeviceSettingsProfile>, FileRepository<DeviceSettingsProfile>>();
         services.AddScoped<IEnergySupplierClient, TibberEnergySupplierClient>();
 
-        services.AddScoped<HouseAutomationService>();
+        services.AddScoped<HouseAutomationCoordinator>();
         services.AddScoped<DeviceTargetsFactory>();
 
         services.AddEbecoClient(configuration);

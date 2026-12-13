@@ -7,7 +7,6 @@ using MyHome.Core.Models.EnergySupplier.Enums;
 using MyHome.Core.Models.Entities.Profiles;
 using MyHome.Core.Models.Integrations.HeatPump;
 using MyHome.Core.PriceCalculations;
-using MyHome.Core.Services;
 
 namespace MyHome.Core.Tests;
 
@@ -36,7 +35,7 @@ public class AutomationPreviewTests
         bathZero.Setup(client => client.UpdateSetTemperatureAsync(It.IsAny<int>()))
             .Callback<int>(temperature => appliedTemperature = temperature)
             .Returns(Task.CompletedTask);
-        var service = new HouseAutomationService(
+        var service = new HouseAutomationCoordinator(
             energySupplier.Object,
             Mock.Of<IHeatPumpClient>(),
             Mock.Of<IDehumidifierClient>(),
@@ -47,7 +46,7 @@ public class AutomationPreviewTests
             repository.Object,
             Mock.Of<IEnergyConsumptionClient>(),
             Mock.Of<IRepository<AuditEvent>>(),
-            NullLogger<HouseAutomationService>.Instance);
+            NullLogger<HouseAutomationCoordinator>.Instance);
 
         await service.RunCurrentPeriodAutomationAsync();
 

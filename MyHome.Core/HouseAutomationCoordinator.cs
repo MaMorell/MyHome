@@ -11,9 +11,9 @@ using MyHome.Core.Models.Entities.Profiles;
 using MyHome.Core.Models.PriceCalculations;
 using MyHome.Core.PriceCalculations;
 
-namespace MyHome.Core.Services;
+namespace MyHome.Core;
 
-public class HouseAutomationService(
+public class HouseAutomationCoordinator(
     IEnergySupplierClient energySupplierClient,
     IHeatPumpClient heatPumpClient,
     IDehumidifierClient dehumidifierClient,
@@ -24,7 +24,7 @@ public class HouseAutomationService(
     IRepository<DeviceSettingsProfile> deviceSettingsRepository,
     IEnergyConsumptionClient currentEnergyConsumptionClient,
     IRepository<AuditEvent> auditRepository,
-    ILogger<HouseAutomationService> logger)
+    ILogger<HouseAutomationCoordinator> logger)
 {
     private const decimal HourlyConsumptionLimitKWH = 3;
 
@@ -38,7 +38,7 @@ public class HouseAutomationService(
     private readonly IRepository<DeviceSettingsProfile> _deviceSettingsRepository = deviceSettingsRepository;
     private readonly IEnergyConsumptionClient _currentEnergyConsumptionClient = currentEnergyConsumptionClient ?? throw new ArgumentNullException(nameof(currentEnergyConsumptionClient));
     private readonly IRepository<AuditEvent> _auditRepository = auditRepository;
-    private readonly ILogger<HouseAutomationService> _logger = logger;
+    private readonly ILogger<HouseAutomationCoordinator> _logger = logger;
 
     public async Task RunCurrentPeriodAutomationAsync(CancellationToken cancellationToken = default)
     {

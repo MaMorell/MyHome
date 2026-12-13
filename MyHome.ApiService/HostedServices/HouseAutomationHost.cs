@@ -1,6 +1,6 @@
 ﻿using Cronos;
 using MyHome.ApiService.Extensions;
-using MyHome.Core.Services;
+using MyHome.Core;
 
 namespace MyHome.ApiService.HostedServices;
 
@@ -47,7 +47,7 @@ public sealed class HouseAutomationHost : BackgroundService
         try
         {
             using var scope = _scopeFactory.CreateScope();
-            var houseAutomationService = scope.ServiceProvider.GetRequiredService<HouseAutomationService>();
+            var houseAutomationService = scope.ServiceProvider.GetRequiredService<HouseAutomationCoordinator>();
 
             await houseAutomationService.RunCurrentPeriodAutomationAsync(cancellationToken);
         }
