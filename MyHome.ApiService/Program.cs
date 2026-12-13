@@ -4,7 +4,6 @@ using MyHome.ApiService.Extensions;
 using MyHome.ApiService.HostedServices;
 using MyHome.Core.Interfaces;
 using MyHome.Core.Models.Audit;
-using MyHome.Core.Models.Entities;
 using MyHome.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -41,20 +40,6 @@ app.MapGet("/auditevents", async ([FromServices] IRepository<AuditEvent> reposit
         .Where(r => r != null)
         .OrderByDescending(r => r.Timestamp)
         .Take(limit);
-});
-
-app.MapGet("/sensordata/{deviceName}", async ([FromServices] IRepository<SensorData> repository, [FromRoute] string deviceName, [FromQuery] int? limit) =>
-{
-    var result = await repository.GetAllAsync();
-    if (result is null)
-    {
-        return [];
-    }
-
-    return result
-        .Where(s => s.DeviceName == deviceName)
-        .OrderByDescending(r => r.Timestamp)
-        .Take(limit ?? 1000);
 });
 
 app.MapDefaultEndpoints();

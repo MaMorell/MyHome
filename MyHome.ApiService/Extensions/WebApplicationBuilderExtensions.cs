@@ -22,7 +22,6 @@ public static class WebApplicationBuilderExtensions
     public static IServiceCollection RegisterLocalDependencies(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton<IRepository<AuditEvent>, InMemoryRepository<AuditEvent>>();
-        services.AddSingleton<IRepository<SensorData>, InMemoryRepository<SensorData>>();
         services.AddScoped<IRepository<DeviceSettingsProfile>, FileRepository<DeviceSettingsProfile>>();
         services.AddScoped<IEnergySupplierRepository, TibberEnergySupplierRepository>();
 
