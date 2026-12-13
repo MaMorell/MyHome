@@ -7,7 +7,7 @@ using MyHome.Infrastructure.Options;
 
 namespace MyHome.Infrastructure.Integrations.HeatPump;
 
-public class NibeClient(IOptions<HeatPumpClientOptions> options) : IHeatPumpClient
+public class NibeClient(IOptions<NibeHeatPumpOptions> options) : IHeatPumpClient
 {
     public async Task UpdateHeat(int value, CancellationToken cancellationToken)
     {

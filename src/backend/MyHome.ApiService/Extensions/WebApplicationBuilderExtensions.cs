@@ -53,7 +53,7 @@ public static class WebApplicationBuilderExtensions
 
     private static IServiceCollection AddMyUplinkClient(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<HeatPumpClientOptions>(configuration.GetSection("UpLinkOptions"));
+        services.Configure<NibeHeatPumpOptions>(configuration.GetSection("NibeHeatPumpOptions"));
         services.AddScoped<IHeatPumpClient, NibeClient>();
         return services;
     }

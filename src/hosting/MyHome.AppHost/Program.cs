@@ -7,13 +7,13 @@ var ebecoPassword = builder.AddParameter("ThermostatEbecoPassword", secret: true
 var homeAssistantAccessToken = builder.AddParameter("HomeAssistantAccessToken", secret: true);
 
 var apiService = builder
-    .AddDotnetProject("myhome-api", Path.Combine("..", "MyHome.ApiService", "MyHome.ApiService.csproj"))
+    .AddDotnetProject("myhome-api", Path.Combine("..", "..", "backend", "MyHome.ApiService", "MyHome.ApiService.csproj"))
     .WithEnvironment("TibberApiClient__AccessToken", tibberAccessToken)
     .WithEnvironment("ThermostatEbeco__Password", ebecoPassword)
     .WithEnvironment("HomeAssistant__AccessToken", homeAssistantAccessToken)
     .WithEnvironment("TZ", "Europe/Stockholm");
 
-builder.AddDotnetProject("myhome-web", Path.Combine("..", "MyHome.Web", "MyHome.Web.csproj"))
+builder.AddDotnetProject("myhome-web", Path.Combine("..", "..", "frontend", "MyHome.Web", "MyHome.Web.csproj"))
     .WithReference(apiService)
     .WithExternalHttpEndpoints()
     .WithEnvironment("TZ", "Europe/Stockholm")
