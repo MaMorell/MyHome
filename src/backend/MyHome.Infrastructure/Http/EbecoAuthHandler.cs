@@ -1,7 +1,6 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using MyHome.Infrastructure.Options;
-using System.Net.Http.Json;
 
 namespace MyHome.Infrastructure.Http;
 
@@ -14,6 +13,7 @@ public class EbecoAuthHandler(
     private readonly IMemoryCache _cache = cache;
     private readonly EbecoOptions _options = options.Value;
     private const int TenantId = 1;
+    private const string AuthUrl = "https://ebecoconnect.com/api/TokenAuth";
 
     protected override async Task<HttpResponseMessage> SendAsync(
         HttpRequestMessage request,
@@ -52,13 +52,12 @@ public class EbecoAuthHandler(
         CancellationToken cancellationToken)
     {
         var httpClient = _httpClientFactory.CreateClient();
-        httpClient.BaseAddress = _options.BaseAddress;
 
         // Ebeco requires the Abp.TenantId header
         httpClient.DefaultRequestHeaders.Add("Abp.TenantId", TenantId.ToString());
 
         var authResponse = await httpClient.PostAsJsonAsync(
-            "api/TokenAuth",
+            AuthUrl,
             requestBody,
             cancellationToken);
 

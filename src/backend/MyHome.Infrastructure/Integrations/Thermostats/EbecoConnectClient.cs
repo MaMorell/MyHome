@@ -36,7 +36,7 @@ public class EbecoConnectClient : IThermostatClient
         };
 
         var requestBodyJson = JsonSerializer.Serialize(requestBody);
-        var url = $"/api/services/app/Devices/UpdateUserDevice";
+        var url = $"/api/public/devices/{ThermostatId}";
         var content = new StringContent(requestBodyJson, Encoding.UTF8, "application/json");
         var response = await _httpClient.PutAsync(url, content);
         response.EnsureSuccessStatusCode();
@@ -44,7 +44,7 @@ public class EbecoConnectClient : IThermostatClient
 
     private async Task<UserDevice> GetUserDeviceAsync()
     {
-        var url = $"/api/services/app/Devices/GetUserDeviceById?id={ThermostatId}";
+        var url = $"/api/public/devices/{ThermostatId}";
         var response = await _httpClient.GetAsync(url);
         response.EnsureSuccessStatusCode();
 

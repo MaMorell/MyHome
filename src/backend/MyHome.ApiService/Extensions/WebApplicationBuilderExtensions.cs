@@ -68,7 +68,7 @@ public static class WebApplicationBuilderExtensions
         // First: Register HttpClient with the concrete type
         services
             .AddHttpClient<EbecoConnectClient>(httpClient =>
-                httpClient.BaseAddress = ebecoOptions.BaseAddress)
+                httpClient.BaseAddress = new Uri("https://api.ebecoconnect.com"))
             .AddHttpMessageHandler<EbecoAuthHandler>();
 
         services.AddKeyedScoped<IThermostatClient>("thermostatBathOne", (sp, key) =>
