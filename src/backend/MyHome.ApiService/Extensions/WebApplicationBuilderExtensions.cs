@@ -25,6 +25,7 @@ public static class WebApplicationBuilderExtensions
         services.AddScoped<IRepository<DeviceSettingsProfile>, FileRepository<DeviceSettingsProfile>>();
         services.AddScoped<IEnergySupplierClient, TibberEnergySupplierClient>();
 
+        services.AddSingleton<AutomationStatusStore>();
         services.AddScoped<HouseAutomationCoordinator>();
         services.AddScoped<DeviceTargetsFactory>();
 

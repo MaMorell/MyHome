@@ -22,7 +22,8 @@ builder.Services.AddHttpClient<EnergyDashboardClient>(client =>
 builder.Services.AddHttpClient<DeviceSettingsClient>(client =>
 {
     client.BaseAddress = new Uri(apiBaseUrl);
-    client.Timeout = TimeSpan.FromSeconds(15);
+    // Saving waits for the devices to be updated, which can be slow.
+    client.Timeout = TimeSpan.FromSeconds(100);
 });
 
 builder.Services.AddHttpClient<AuditEventsClient>(client =>

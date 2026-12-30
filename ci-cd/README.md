@@ -46,4 +46,24 @@ docker load -i myhome-web.tar.gz
 docker compose up -d
 ```
 
+## Saved settings
+
+The API stores the baselines and other device settings in
+`/home/app/.myhomeapp`, on the `myhome-api-data` Docker volume, so they survive
+a redeploy. `docker compose down -v` deletes them.
+
+Before this volume existed the settings lived inside the container. To keep
+them on the first deployment that adds the volume, copy them out **before**
+`docker compose up -d`, and back in afterwards:
+
+```bash
+# Before (the old container still exists)
+docker compose cp myhome-api:/home/app/.myhomeapp ./settings-backup
+
+# After
+docker compose cp ./settings-backup/. myhome-api:/home/app/.myhomeapp
+docker compose exec -u root myhome-api chown -R app /home/app/.myhomeapp
+docker compose restart myhome-api
+```
+
 The existing Windows deployment script remains unchanged.

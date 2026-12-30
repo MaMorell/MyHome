@@ -26,6 +26,10 @@ services:
       OTEL_SERVICE_NAME: "myhome-api"
     expose:
       - "${MYHOME_API_PORT}"
+    volumes:
+      - type: "volume"
+        target: "/home/app"
+        source: "myhome-api-data"
     networks:
       - "aspire"
   myhome-web:
@@ -48,3 +52,6 @@ services:
 networks:
   aspire:
     driver: "bridge"
+volumes:
+  myhome-api-data:
+    driver: "local"

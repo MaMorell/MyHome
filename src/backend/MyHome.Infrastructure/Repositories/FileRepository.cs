@@ -7,12 +7,15 @@ namespace MyHome.Infrastructure.Repositories;
 
 public class FileRepository<T> : IRepository<T> where T : IEntity, new()
 {
+    // Keeps reads and writes apart, so a read during a save can't fall back to default settings.
+    private static readonly SemaphoreSlim FileLock = new(1, 1);
+
     private readonly string _filePath;
 
-    public FileRepository()
+    public FileRepository(string? directory = null)
     {
-        var homePath = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        var appDataFolder = Path.Combine(homePath, ".myhomeapp");
+        var appDataFolder = directory ?? Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".myhomeapp");
 
         Directory.CreateDirectory(appDataFolder);
 
@@ -28,7 +31,17 @@ public class FileRepository<T> : IRepository<T> where T : IEntity, new()
     {
         try
         {
-            var jsonString = await File.ReadAllTextAsync(_filePath);
+            string jsonString;
+            await FileLock.WaitAsync();
+            try
+            {
+                jsonString = await File.ReadAllTextAsync(_filePath);
+            }
+            finally
+            {
+                FileLock.Release();
+            }
+
             if (string.IsNullOrEmpty(jsonString))
             {
                 return [];
@@ -107,6 +120,35 @@ public class FileRepository<T> : IRepository<T> where T : IEntity, new()
     private async Task SaveToFileAsync(IEnumerable<T> items)
     {
         var jsonString = JsonSerializer.Serialize(items);
-        await File.WriteAllTextAsync(_filePath, jsonString);
+        var temporaryPath = _filePath + ".tmp";
+
+        await FileLock.WaitAsync();
+        try
+        {
+            // Replacing the file in one step keeps the old settings if the Pi loses power mid-write.
+            await File.WriteAllTextAsync(temporaryPath, jsonString);
+            await ReplaceFileAsync(temporaryPath);
+        }
+        finally
+        {
+            FileLock.Release();
+        }
+    }
+
+    private async Task ReplaceFileAsync(string temporaryPath)
+    {
+        // On Windows a virus scanner can hold the file for a moment, which makes the replace fail.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temporaryPath, _filePath, overwrite: true);
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 10)
+            {
+                await Task.Delay(20 * attempt);
+            }
+        }
     }
 }

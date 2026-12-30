@@ -25,9 +25,13 @@ public class HouseAutomationCoordinator(
     IRepository<DeviceSettingsProfile> deviceSettingsRepository,
     IEnergyConsumptionClient currentEnergyConsumptionClient,
     IRepository<AuditEvent> auditRepository,
+    AutomationStatusStore statusStore,
     ILogger<HouseAutomationCoordinator> logger)
 {
     private const decimal HourlyConsumptionLimitKWH = 3;
+
+    // Scheduled and on-demand runs must not overlap, or an older run could overwrite newer device targets.
+    private static readonly SemaphoreSlim RunLock = new(1, 1);
 
     private readonly IEnergySupplierClient _energySupplierClient = energySupplierClient;
     private readonly IHeatPumpClient _heatPumpClient = heatPumpClient ?? throw new ArgumentNullException(nameof(heatPumpClient));
@@ -42,7 +46,20 @@ public class HouseAutomationCoordinator(
     private readonly IRepository<AuditEvent> _auditRepository = auditRepository;
     private readonly ILogger<HouseAutomationCoordinator> _logger = logger;
 
-    public async Task RunCurrentPeriodAutomationAsync(CancellationToken cancellationToken = default)
+    public async Task<AutomationStatus> RunCurrentPeriodAutomationAsync(CancellationToken cancellationToken = default)
+    {
+        await RunLock.WaitAsync(cancellationToken);
+        try
+        {
+            return await RunAutomationAsync(cancellationToken);
+        }
+        finally
+        {
+            RunLock.Release();
+        }
+    }
+
+    private async Task<AutomationStatus> RunAutomationAsync(CancellationToken cancellationToken)
     {
         var (prices, profile) = await GetPlanningInputsAsync();
 
@@ -50,8 +67,9 @@ public class HouseAutomationCoordinator(
 
         var priceNow = EnergyPriceCalculator.GetForSpecificDate(now, prices);
 
-        var deviceSettings = DeviceTargetsPlanner.Create(priceNow, prices, profile, now);
-        deviceSettings = await ApplyDemandChargeMitigation(deviceSettings, profile, now, cancellationToken);
+        var plannedSettings = DeviceTargetsPlanner.Create(priceNow, prices, profile, now);
+        var deviceSettings = await ApplyDemandChargeMitigation(plannedSettings, profile, now, cancellationToken);
+        var highConsumption = !ReferenceEquals(plannedSettings, deviceSettings);
 
         _logger.LogInformation(
             "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, PriceLevel={PriceLevel} | " +
@@ -69,7 +87,18 @@ public class HouseAutomationCoordinator(
             deviceSettings.LlvpHeroTemperature,
             deviceSettings.DehumidifierTargetHumidity);
 
-        await ApplyDeviceSettings(deviceSettings, cancellationToken);
+        var (heroUpdated, bathUpdated) = await ApplyDeviceSettings(deviceSettings, cancellationToken);
+
+        var status = AutomationStatusFactory.Create(
+            deviceSettings,
+            priceNow.Level,
+            profile,
+            now,
+            highConsumption,
+            heroFailed: !heroUpdated,
+            bathFailed: !bathUpdated);
+        statusStore.Latest = status;
+        return status;
     }
 
     private static int GetHeroFanSpeed(TimeOnly now) => now.IsBetween(new TimeOnly(18, 0), new TimeOnly(22, 0)) ? 3 : 4;
@@ -84,7 +113,7 @@ public class HouseAutomationCoordinator(
         return (prices, profile);
     }
 
-    private async Task ApplyDeviceSettings(DeviceTargets deviceSettings, CancellationToken cancellationToken)
+    private async Task<(bool HeroUpdated, bool BathUpdated)> ApplyDeviceSettings(DeviceTargets deviceSettings, CancellationToken cancellationToken)
     {
         var configureHeatPumpTask = ExecuteDeviceUpdateSafely(
             "heat pump",
@@ -116,17 +145,23 @@ public class HouseAutomationCoordinator(
             updateLlvpHeroThermostatTask,
             updateLlvpHeroFanTask,
             configureDehumidifierTask);
+
+        return (
+            await updateLlvpHeroThermostatTask,
+            await updateBathZeroThermostatTask && await updateBathOneThermostatTask);
     }
 
-    private async Task ExecuteDeviceUpdateSafely(string deviceName, Func<Task> update)
+    private async Task<bool> ExecuteDeviceUpdateSafely(string deviceName, Func<Task> update)
     {
         try
         {
             await update();
+            return true;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to update {DeviceName}", deviceName);
+            return false;
         }
     }
 
