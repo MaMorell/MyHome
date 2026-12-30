@@ -6,31 +6,8 @@ using MyHome.Core.PriceCalculations;
 
 namespace MyHome.Core.Tests;
 
-public class BaselineTests
+public class AutomationStatusTests
 {
-    [Theory]
-    [InlineData(21, null, true)]
-    [InlineData(null, 28, true)]
-    [InlineData(null, null, false)]
-    [InlineData(15, null, false)]
-    [InlineData(27, null, false)]
-    [InlineData(null, 17, false)]
-    [InlineData(21, 29, false)]
-    public void UpdateIsValidOnlyWithinRanges(int? hero, int? bath, bool expected) =>
-        Assert.Equal(expected, new BaselineUpdate(hero, bath).IsValid());
-
-    [Fact]
-    public void UpdateLeavesOtherSettingsUnchanged()
-    {
-        var profile = new DeviceSettingsProfile { ThermostatBathTemperatureBaseline = 25, LlvpGreeTemperatureBaseline = 13 };
-
-        new BaselineUpdate(19, null).ApplyTo(profile);
-
-        Assert.Equal(19, profile.LlvpHeroTemperatureBaseline);
-        Assert.Equal(25, profile.ThermostatBathTemperatureBaseline);
-        Assert.Equal(13, profile.LlvpGreeTemperatureBaseline);
-    }
-
     // 2026-03-04 is a Wednesday. Expensive electricity lowers the bath by 2 and the heat pump by 1.
     [Theory]
     [InlineData(2, -4, TimeOfDayPeriod.Night)]

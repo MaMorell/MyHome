@@ -46,12 +46,12 @@ public class HouseAutomationCoordinator(
     private readonly IRepository<AuditEvent> _auditRepository = auditRepository;
     private readonly ILogger<HouseAutomationCoordinator> _logger = logger;
 
-    public async Task<AutomationStatus> RunCurrentPeriodAutomationAsync(CancellationToken cancellationToken = default)
+    public async Task RunCurrentPeriodAutomationAsync(CancellationToken cancellationToken = default)
     {
         await RunLock.WaitAsync(cancellationToken);
         try
         {
-            return await RunAutomationAsync(cancellationToken);
+            await RunAutomationAsync(cancellationToken);
         }
         finally
         {
@@ -59,7 +59,7 @@ public class HouseAutomationCoordinator(
         }
     }
 
-    private async Task<AutomationStatus> RunAutomationAsync(CancellationToken cancellationToken)
+    private async Task RunAutomationAsync(CancellationToken cancellationToken)
     {
         var (prices, profile) = await GetPlanningInputsAsync();
 
@@ -89,7 +89,7 @@ public class HouseAutomationCoordinator(
 
         var (heroUpdated, bathUpdated) = await ApplyDeviceSettings(deviceSettings, cancellationToken);
 
-        var status = AutomationStatusFactory.Create(
+        statusStore.Latest = AutomationStatusFactory.Create(
             deviceSettings,
             priceNow.Level,
             profile,
@@ -97,8 +97,6 @@ public class HouseAutomationCoordinator(
             highConsumption,
             heroFailed: !heroUpdated,
             bathFailed: !bathUpdated);
-        statusStore.Latest = status;
-        return status;
     }
 
     private static int GetHeroFanSpeed(TimeOnly now) => now.IsBetween(new TimeOnly(18, 0), new TimeOnly(22, 0)) ? 3 : 4;

@@ -107,10 +107,14 @@
 
     private readonly CancellationTokenSource _disposed = new();
     private readonly Control _hero = new("Värmepumpen", "värmepumpen", BaselineLimits.HeroTemperatureMin, BaselineLimits.HeroTemperatureMax,
-        value => new BaselineUpdate(value, null));
+        profile => profile.LlvpHeroTemperatureBaseline,
+        (profile, value) => profile.LlvpHeroTemperatureBaseline = value);
     private readonly Control _bath = new("Golvvärme badrum", "golvvärmen", BaselineLimits.BathTemperatureMin, BaselineLimits.BathTemperatureMax,
-        value => new BaselineUpdate(null, value));
+        profile => profile.ThermostatBathTemperatureBaseline,
+        (profile, value) => profile.ThermostatBathTemperatureBaseline = value);
     private readonly Control[] _controls;
+    // One save at a time, so an automatically retried request can't resend a profile without the other card's change.
+    private readonly SemaphoreSlim _saveQueue = new(1, 1);
     private IReadOnlyList<EnergyPrice> _prices = [];
     private AutomationStatus? _status;
     private bool _loading = true;
@@ -167,8 +171,8 @@
         try
         {
             var profile = await DeviceSettings.GetAsync(_disposed.Token);
-            _hero.Load(profile.LlvpHeroTemperatureBaseline, heroVersion);
-            _bath.Load(profile.ThermostatBathTemperatureBaseline, bathVersion);
+            _hero.Load(_hero.Read(profile), heroVersion);
+            _bath.Load(_bath.Read(profile), bathVersion);
             _settingsLoaded = true;
         }
         catch (Exception ex)
@@ -214,30 +218,52 @@
 
         control.Saving = true;
         control.State = SaveState.Saving;
+        var sent = control.Value;
         try
         {
-            var applied = true;
             while (control.Value != control.SavedValue)
             {
-                var value = control.Value;
-                applied = (await DeviceSettings.SaveBaselinesAsync(control.ToUpdate(value))).Applied;
-                control.SavedValue = value;
+                await _saveQueue.WaitAsync(_disposed.Token);
+                try
+                {
+                    sent = control.Value;
+                    var profile = await DeviceSettings.GetAsync(_disposed.Token);
+                    control.Write(profile, sent);
+                    await DeviceSettings.SaveAsync(profile, _disposed.Token);
+                    control.SavedValue = sent;
+                }
+                finally
+                {
+                    _saveQueue.Release();
+                }
             }
 
-            control.State = applied ? SaveState.Saved : SaveState.NotApplied;
-            control.Saving = false;
+            control.State = SaveState.Saved;
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Could not save {Device} baseline", control.Title);
-            control.State = SaveState.Failed;
-            control.Value = control.SavedValue;
-            control.Saving = false;
-            // The request may have reached the API even though the response was lost.
-            await LoadSettingsAsync();
+            // The API saves before it updates the devices, so a failed request may still have saved the value.
+            var stored = await ReadStoredAsync(control) ?? control.SavedValue;
+            control.State = stored == sent ? SaveState.NotApplied : SaveState.Failed;
+            control.Value = control.SavedValue = stored;
         }
 
+        control.Saving = false;
         await LoadStatusAsync();
+    }
+
+    private async Task<int?> ReadStoredAsync(Control control)
+    {
+        try
+        {
+            return control.Read(await DeviceSettings.GetAsync(_disposed.Token));
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Could not load device settings");
+            return null;
+        }
     }
 
     private string? RightNow(Control control)
@@ -256,7 +282,7 @@
 
         if (isHero ? status.HeroFailed : status.BathFailed)
         {
-            return $"Det gick inte att nå {control.DeviceName} senast.";
+            return $"Det gick inte att nå {control.DeviceName} senast. Nytt försök inom en kvart.";
         }
 
         var target = isHero ? status.HeroTarget : status.BathTarget;
@@ -315,13 +341,20 @@
         Failed
     }
 
-    private sealed class Control(string title, string deviceName, int min, int max, Func<int, BaselineUpdate> toUpdate)
+    private sealed class Control(
+        string title,
+        string deviceName,
+        int min,
+        int max,
+        Func<DeviceSettingsProfile, int> read,
+        Action<DeviceSettingsProfile, int> write)
     {
         public string Title { get; } = title;
         public string DeviceName { get; } = deviceName;
         public int Min { get; } = min;
         public int Max { get; } = max;
-        public Func<int, BaselineUpdate> ToUpdate { get; } = toUpdate;
+        public Func<DeviceSettingsProfile, int> Read { get; } = read;
+        public Action<DeviceSettingsProfile, int> Write { get; } = write;
         public int Value { get; set; }
         public int SavedValue { get; set; }
         public int Version { get; set; }
