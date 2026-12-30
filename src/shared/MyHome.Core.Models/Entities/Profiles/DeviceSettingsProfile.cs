@@ -11,6 +11,10 @@ public class DeviceSettingsProfile : IEntity
     public int LlvpGreeTemperatureBaseline { get; set; } = 11;
     public int LlvpHeroTemperatureBaseline { get; set; } = 21;
     public int DehumidifierTargetHumidityBaseline { get; set; } = 65;
+    /// <summary>Total price (SEK/kWh) below which the price level is never above Normal.</summary>
+    public decimal PriceNeverExpensiveBelow { get; set; } = 1.00m;
+    /// <summary>Total price (SEK/kWh) above which the price level is never below Normal.</summary>
+    public decimal PriceNeverCheapAbove { get; set; } = 2.50m;
     public ComfortModeProfile ComfortModes { get; set; } = new ComfortModeProfile();
     public OpModeProfile OpModes { get; set; } = new OpModeProfile();
 }

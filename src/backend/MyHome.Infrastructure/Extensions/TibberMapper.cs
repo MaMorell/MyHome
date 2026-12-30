@@ -1,5 +1,4 @@
 ﻿using MyHome.Core.Models.EnergySupplier;
-using MyHome.Core.Models.EnergySupplier.Enums;
 using Tibber.Sdk;
 
 namespace MyHome.Infrastructure.Extensions;
@@ -18,15 +17,8 @@ public static class TibberMapper
         return new EnergyPrice
         {
             Total = price.Total ?? 0,
-            StartsAt = DateTimeOffset.Parse(price.StartsAt),
-            Level = price.Level.ToPriceLevel()
+            StartsAt = DateTimeOffset.Parse(price.StartsAt)
         };
-    }
-
-    public static EnergyPriceLevel ToPriceLevel(this PriceLevel? level)
-    {
-        var levelString = level?.ToString() ?? PriceLevel.Normal.ToString();
-        return Enum.Parse<EnergyPriceLevel>(levelString);
     }
 
     public static ICollection<EnergyConsumptionHour> ToEnergyConsumptionHours(this IEnumerable<ConsumptionEntry> entries)

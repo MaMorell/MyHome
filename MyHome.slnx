@@ -14,4 +14,7 @@
   <Folder Name="/shared/">
     <Project Path="src/shared/MyHome.Core.Models/MyHome.Core.Models.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MyHome.Core.Tests/MyHome.Core.Tests.csproj" />
+  </Folder>
 </Solution>

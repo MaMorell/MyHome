@@ -54,7 +54,7 @@ public class HouseAutomationCoordinator(
         deviceSettings = await ApplyDemandChargeMitigation(deviceSettings, profile, now, cancellationToken);
 
         _logger.LogInformation(
-            "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, LevelExternal={LevelExternal} | " +
+            "PriceNow: StartsAt={StartsAt}, PriceTotal={PriceTotal}, PriceLevel={PriceLevel} | " +
             "DeviceSettings: HeatOffset={HeatOffset}, ComfortMode={ComfortMode}, OpMode={OpMode}, " +
             "BathTemp={BathTemp}, LlvpGreeTemp={LlvpGreeTemp}, LlvpHeroTemp={LlvpHeroTemp}, " +
             "DehumidifierTargetHumidity={DehumidifierTargetHumidity}",
@@ -76,11 +76,11 @@ public class HouseAutomationCoordinator(
 
     private async Task<(IReadOnlyList<EnergyPrice> Prices, DeviceSettingsProfile Profile)> GetPlanningInputsAsync()
     {
-        var prices = (await _energySupplierClient.GetEnergyPrices())
-            .OrderBy(price => price.StartsAt)
-            .ToList();
         var profile = await _deviceSettingsRepository.GetByIdAsync(EntityIdConstants.DeviceSettingsId)
             ?? throw new EntityNotFoundException(EntityIdConstants.DeviceSettingsId);
+        var prices = EnergyPriceLevelCalculator.Calculate(await _energySupplierClient.GetEnergyPrices(), profile)
+            .OrderBy(price => price.StartsAt)
+            .ToList();
         return (prices, profile);
     }
 

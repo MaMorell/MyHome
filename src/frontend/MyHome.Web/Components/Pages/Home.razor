@@ -78,7 +78,7 @@
                     <div>
                         <div class="section-kicker">THE BIG PICTURE</div>
                         <h2 id="prices-title">Electricity prices</h2>
-                        <p>Quarter-hour spot prices from Tibber, colored by Tibber's price level.</p>
+                        <p>Quarter-hour spot prices from Tibber, colored by price level compared with the day's average.</p>
                     </div>
                     <div class="segmented-control" aria-label="Select price day">
                         <button type="button" class="@(!_showTomorrow ? "selected" : "")" aria-pressed="@(!_showTomorrow)" @onclick="() => SelectDayAsync(false)">Today</button>
@@ -96,7 +96,7 @@
                     </div>
                     <div class="chart-frame">
                         <div class="chart-y-label">SEK / kWh</div>
-                        <div class="chart-plot" role="img" aria-label="Quarter-hour electricity prices for @SelectedDay.ToString("d MMMM", CultureInfo.InvariantCulture), from @Price(VisiblePrices.Min(e => e.PriceDetails.Total)) to @Price(VisiblePrices.Max(e => e.PriceDetails.Total)) SEK per kWh; colors represent Tibber price levels">
+                        <div class="chart-plot" role="img" aria-label="Quarter-hour electricity prices for @SelectedDay.ToString("d MMMM", CultureInfo.InvariantCulture), from @Price(VisiblePrices.Min(e => e.PriceDetails.Total)) to @Price(VisiblePrices.Max(e => e.PriceDetails.Total)) SEK per kWh; colors represent price levels">
                             <div class="chart-gridline top"><span>@Price(ChartMax)</span></div>
                             <div class="chart-gridline middle"><span>@Price((ChartMax + ChartMin) / 2)</span></div>
                             <div class="chart-gridline zero" style="bottom:@ChartZeroPosition()"><span>@Price(0)</span></div>
@@ -310,6 +310,20 @@
                                 <NumberDropdown Label="LLVP Gree baseline (°C)" Min="8" Max="20" @bind-Value="_deviceSettings.LlvpGreeTemperatureBaseline" />
                                 <NumberDropdown Label="LLVP Hero baseline (°C)" Min="16" Max="26" @bind-Value="_deviceSettings.LlvpHeroTemperatureBaseline" />
                                 <NumberDropdown Label="Dehumidifier target humidity baseline (%)" Min="40" Max="75" Step="5" @bind-Value="_deviceSettings.DehumidifierTargetHumidityBaseline" />
+                            </div>
+                        </div>
+
+                        <div class="settings-group">
+                            <h3>Price level limits</h3>
+                            <div class="form-grid">
+                                <label class="form-field">
+                                    <span>Never expensive below (SEK/kWh)</span>
+                                    <InputNumber @bind-Value="_deviceSettings.PriceNeverExpensiveBelow" step="0.01" />
+                                </label>
+                                <label class="form-field">
+                                    <span>Never cheap above (SEK/kWh)</span>
+                                    <InputNumber @bind-Value="_deviceSettings.PriceNeverCheapAbove" step="0.01" />
+                                </label>
                             </div>
                         </div>
 
@@ -602,6 +616,8 @@
         {
             await DeviceSettings.SaveAsync(_deviceSettings);
             _deviceSettingsSaveMessage = "Device settings saved.";
+            // The price levels depend on the saved limits.
+            await RefreshAsync();
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or TaskCanceledException or InvalidOperationException)
         {
@@ -716,7 +732,7 @@
     private string PriceTooltip(EnergyConsumptionEntry entry)
     {
         var details = entry.PriceDetails;
-        return $"{details.StartsAt:HH:mm} — {Price(details.Total)} SEK/kWh · Tibber: {LevelName(details.Level)}";
+        return $"{details.StartsAt:HH:mm} — {Price(details.Total)} SEK/kWh · Level: {LevelName(details.Level)}";
     }
 
     private string ConsumptionBarStyle(EnergyConsumptionHour entry)
