@@ -21,6 +21,7 @@ var apiService = builder
     .WithEnvironment("TZ", "Europe/Stockholm")
     .PublishAsDockerComposeService((_, service) =>
     {
+        service.Restart = "unless-stopped";
         service.AddVolume(new Volume { Name = apiDataVolume, Type = "volume", Source = apiDataVolume, Target = "/home/app" });
     });
 
@@ -30,6 +31,7 @@ builder.AddDotnetProject("myhome-web", Path.Combine("..", "..", "frontend", "MyH
     .WithEnvironment("TZ", "Europe/Stockholm")
     .PublishAsDockerComposeService((_, service) =>
     {
+        service.Restart = "unless-stopped";
         service.Ports = ["5001:${MYHOME_WEB_PORT}"];
     });
 

@@ -1,0 +1,74 @@
+name: Deploy to Raspberry Pi
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write # rolling "deploy" release
+  packages: write # images on ghcr.io
+
+# One run at a time, so an older run can't overwrite a newer deployment.
+concurrency: deploy
+
+jobs:
+  deploy:
+    name: Test, build and publish
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      API_IMAGE: ghcr.io/mamorell/myhome-api:${{ github.sha }}
+      WEB_IMAGE: ghcr.io/mamorell/myhome-web:${{ github.sha }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Test
+        run: dotnet test MyHome.slnx --configuration Release
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # PublishRepositoryUrl labels the images with this repository; update.sh prunes by that label.
+      - name: Build and push ARM64 images
+        run: |
+          publish() {
+            dotnet publish "$1" --configuration Release --os linux --arch arm64 /t:PublishContainer \
+              -p:PublishRepositoryUrl=true -p:ContainerRegistry=ghcr.io \
+              -p:ContainerRepository="mamorell/$2" -p:ContainerImageTag="$GITHUB_SHA"
+          }
+          publish src/backend/MyHome.ApiService/MyHome.ApiService.csproj myhome-api
+          publish src/frontend/MyHome.Web/MyHome.Web.csproj myhome-web
+
+      - name: Install Aspire CLI
+        run: dotnet tool install --global Aspire.Cli --version 17.0.1
+
+      - name: Generate Docker Compose file
+        run: |
+          aspire publish --apphost src/hosting/MyHome.AppHost/MyHome.AppHost.csproj \
+            --output-path "$RUNNER_TEMP/compose" --non-interactive
+          compose="$RUNNER_TEMP/docker-compose.yml"
+          cp "$RUNNER_TEMP/compose/docker-compose.yaml" "$compose"
+          # Pin this commit's images; the Pi's .env only supplies ports and secrets.
+          sed -i -e "s|\${MYHOME_API_IMAGE}|$API_IMAGE|" -e "s|\${MYHOME_WEB_IMAGE}|$WEB_IMAGE|" "$compose"
+          grep -qF "\"$API_IMAGE\"" "$compose"
+          grep -qF "\"$WEB_IMAGE\"" "$compose"
+
+      - name: Publish Compose file for the Pi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view deploy >/dev/null 2>&1 || gh release create deploy --latest=false \
+            --title "Raspberry Pi deployment" --notes "Rolling release read by the Pi. Do not delete."
+          gh release upload deploy "$RUNNER_TEMP/docker-compose.yml" --clobber

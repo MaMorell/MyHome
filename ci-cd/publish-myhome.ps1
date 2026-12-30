@@ -1,3 +1,5 @@
+# Manual fallback: pushing to master deploys automatically (see README.md).
+# What this script deploys is replaced by the next push to master.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true, HelpMessage="Enter the Tibber API Client Access Token")]
