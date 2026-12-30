@@ -10,87 +10,104 @@ public class EnergyPriceLevelCalculatorTests
 {
     private static readonly DateTimeOffset Day = new(2026, 12, 30, 0, 0, 0, TimeSpan.FromHours(1));
 
-    [Fact]
-    public void Calculate_DayThatTibberLabelledVeryExpensive_IsLevelledAgainstItsOwnAverage()
+    [Theory]
+    [InlineData(60, VeryCheap)]
+    [InlineData(90, Cheap)]
+    [InlineData(100, Normal)]
+    [InlineData(115, Expensive)]
+    [InlineData(140, VeryExpensive)]
+    public void Calculate_RatioOnThreshold_UsesDocumentedBoundaries(int percentOfAverage, EnergyPriceLevel expected)
     {
-        var prices = CreateDay(Day,
-            0.7004m, 0.637m, 0.652m, 0.6523m, 0.6942m, 0.7422m, 0.8171m, 0.9989m,
-            1.2114m, 1.4435m, 1.4656m, 1.421m, 1.4631m, 1.5515m, 1.8008m, 1.9208m,
-            1.9752m, 1.9862m, 2.0155m, 1.9515m, 1.8638m, 1.6274m, 1.547m, 1.3028m);
+        var profile = new DeviceSettingsProfile { PriceNeverExpensiveBelow = 0m, PriceNeverCheapAbove = 10m };
+        var total = percentOfAverage / 100m;
+
+        var result = Calculate(CreateHourly(Day, total, 2m - total), profile);
+
+        Assert.Equal(expected, result[0]);
+    }
+
+    [Theory]
+    [InlineData(99, Normal)]
+    [InlineData(100, VeryExpensive)]
+    public void Calculate_PriceBelowLowerLimit_IsNeverAboveNormal(int ore, EnergyPriceLevel expected)
+    {
+        var result = Calculate(CreateHourly(Day, ore / 100m, 0.1m));
+
+        Assert.Equal(expected, result[0]);
+    }
+
+    [Theory]
+    [InlineData(121, Normal)]
+    [InlineData(120, VeryCheap)]
+    public void Calculate_PriceAboveUpperLimit_IsNeverBelowNormal(int ore, EnergyPriceLevel expected)
+    {
+        var result = Calculate(CreateHourly(Day, ore / 100m, 10m));
+
+        Assert.Equal(expected, result[0]);
+    }
+
+    [Theory]
+    [InlineData(7, VeryCheap)]
+    [InlineData(8, Normal)]
+    public void Calculate_DefaultWindow_CoversTheNextEightHours(int expensiveHour, EnergyPriceLevel expected)
+    {
+        var totals = Enumerable.Repeat(1m, 9).ToArray();
+        totals[expensiveHour] = 9m;
+        var prices = CreateHourly(Day, totals);
 
         var result = Calculate(prices);
 
-        Assert.Equal(
-            [
-                VeryCheap, VeryCheap, VeryCheap, VeryCheap, VeryCheap, VeryCheap, Cheap, Cheap,
-                Cheap, Normal, Normal, Normal, Normal, Normal, Expensive, VeryExpensive,
-                VeryExpensive, VeryExpensive, VeryExpensive, VeryExpensive, Expensive, Expensive, Normal, Normal
-            ],
-            result);
+        Assert.Equal(expected, result[0]);
         Assert.All(prices, price => Assert.Equal(Normal, price.Level));
     }
 
-    [Fact]
-    public void Calculate_RatioOnThreshold_UsesDocumentedBoundaries()
-    {
-        var result = Calculate(CreateDay(Day, 1.2m, 1.8m, 2.3m, 2.8m, 1.9m));
-
-        Assert.Equal([VeryCheap, Cheap, Expensive, VeryExpensive, Normal], result);
-    }
-
     [Theory]
-    [InlineData(0.99, Normal)]
-    [InlineData(1.00, VeryExpensive)]
-    public void Calculate_PriceBelowLowerLimit_IsNeverAboveNormal(double total, EnergyPriceLevel expected)
+    [InlineData(2, Normal)]
+    [InlineData(3, VeryCheap)]
+    public void Calculate_ConfiguredWindow_LimitsTheAveragedPrices(int windowHours, EnergyPriceLevel expected)
     {
-        var result = Calculate(CreateDay(Day, 0.1m, (decimal)total));
+        var profile = new DeviceSettingsProfile { PriceAverageWindowHours = windowHours };
 
-        Assert.Equal(expected, result[1]);
-    }
+        var result = Calculate(CreateHourly(Day, 1m, 1m, 10m), profile);
 
-    [Theory]
-    [InlineData(2.51, Normal)]
-    [InlineData(2.50, VeryCheap)]
-    public void Calculate_PriceAboveUpperLimit_IsNeverBelowNormal(double total, EnergyPriceLevel expected)
-    {
-        var result = Calculate(CreateDay(Day, 10m, (decimal)total));
-
-        Assert.Equal(expected, result[1]);
+        Assert.Equal(expected, result[0]);
     }
 
     [Fact]
-    public void Calculate_FlatDay_IsNormal()
+    public void Calculate_WindowSpanningMidnight_IncludesNextDayPrices()
     {
-        var result = Calculate(CreateDay(Day, 1.5m, 1.5m, 1.5m));
+        var result = Calculate(CreateHourly(Day.AddHours(22), 1m, 1m, 3m, 3m));
 
-        Assert.All(result, level => Assert.Equal(Normal, level));
+        Assert.Equal(VeryCheap, result[0]);
+    }
+
+    [Fact]
+    public void Calculate_EarlierPrices_AreNotAveraged()
+    {
+        var result = Calculate(CreateHourly(Day, 0.1m, 5m));
+
+        Assert.Equal(Normal, result[1]);
     }
 
     [Theory]
     [InlineData(-1.0, 1.0)]
     [InlineData(-2.0, 0.5)]
-    public void Calculate_DayAverageZeroOrLess_IsNormal(double first, double second)
+    public void Calculate_WindowAverageZeroOrLess_IsNormal(double first, double second)
     {
-        var result = Calculate(CreateDay(Day, (decimal)first, (decimal)second));
+        var result = Calculate(CreateHourly(Day, (decimal)first, (decimal)second));
 
-        Assert.All(result, level => Assert.Equal(Normal, level));
+        Assert.Equal(Normal, result[0]);
     }
 
-    [Fact]
-    public void Calculate_MultipleDays_UsesEachDaysOwnAverage()
-    {
-        var result = Calculate([.. CreateDay(Day, 1.2m, 1.2m), .. CreateDay(Day.AddDays(1), 2.4m, 2.4m)]);
-
-        Assert.All(result, level => Assert.Equal(Normal, level));
-    }
-
-    private static List<EnergyPriceLevel> Calculate(IEnumerable<EnergyPrice> prices) =>
-        EnergyPriceLevelCalculator.Calculate(prices, new DeviceSettingsProfile())
+    private static List<EnergyPriceLevel> Calculate(
+        IEnumerable<EnergyPrice> prices,
+        DeviceSettingsProfile? profile = null) =>
+        EnergyPriceLevelCalculator.Calculate(prices, profile ?? new DeviceSettingsProfile())
             .Select(price => price.Level)
             .ToList();
 
-    private static List<EnergyPrice> CreateDay(DateTimeOffset dayStart, params decimal[] totals) =>
+    private static List<EnergyPrice> CreateHourly(DateTimeOffset start, params decimal[] totals) =>
         totals
-            .Select((total, hour) => new EnergyPrice { Total = total, StartsAt = dayStart.AddHours(hour) })
+            .Select((total, hour) => new EnergyPrice { Total = total, StartsAt = start.AddHours(hour) })
             .ToList();
 }

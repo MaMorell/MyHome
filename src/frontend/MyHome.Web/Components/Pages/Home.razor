@@ -78,7 +78,7 @@
                     <div>
                         <div class="section-kicker">THE BIG PICTURE</div>
                         <h2 id="prices-title">Electricity prices</h2>
-                        <p>Quarter-hour spot prices from Tibber, colored by price level compared with the day's average.</p>
+                        <p>Quarter-hour spot prices from Tibber, colored by price level compared with the average of the coming hours.</p>
                     </div>
                     <div class="segmented-control" aria-label="Select price day">
                         <button type="button" class="@(!_showTomorrow ? "selected" : "")" aria-pressed="@(!_showTomorrow)" @onclick="() => SelectDayAsync(false)">Today</button>
@@ -314,8 +314,12 @@
                         </div>
 
                         <div class="settings-group">
-                            <h3>Price level limits</h3>
+                            <h3>Price levels</h3>
                             <div class="form-grid">
+                                <label class="form-field">
+                                    <span>Compare with average of next (hours)</span>
+                                    <InputNumber @bind-Value="_deviceSettings.PriceAverageWindowHours" min="1" max="48" step="1" />
+                                </label>
                                 <label class="form-field">
                                     <span>Never expensive below (SEK/kWh)</span>
                                     <InputNumber @bind-Value="_deviceSettings.PriceNeverExpensiveBelow" step="0.01" />

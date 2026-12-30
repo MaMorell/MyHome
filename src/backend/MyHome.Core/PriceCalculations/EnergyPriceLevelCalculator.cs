@@ -12,24 +12,30 @@ public static class EnergyPriceLevelCalculator
     private const decimal VeryExpensiveMinRatio = 1.40m;
 
     /// <summary>
-    /// Returns copies of the prices, with each level set relative to the average of its own calendar day.
+    /// Returns copies of the prices, with each level set relative to the average of the prices in the window
+    /// starting at that price. The window is shorter when fewer future prices are known.
     /// </summary>
     public static IReadOnlyList<EnergyPrice> Calculate(IEnumerable<EnergyPrice> prices, DeviceSettingsProfile profile)
     {
-        return prices
-            .GroupBy(price => price.StartsAt.Date)
-            .SelectMany(day =>
+        var allPrices = prices.ToList();
+        // At least one hour, so the window always contains the price itself.
+        var window = TimeSpan.FromHours(Math.Clamp(profile.PriceAverageWindowHours, 1, 48));
+
+        return allPrices
+            .Select(price =>
             {
-                var average = day.Average(price => price.Total);
-                return day.Select(price => price with { Level = GetLevel(price.Total, average, profile) });
+                var average = allPrices
+                    .Where(other => other.StartsAt >= price.StartsAt && other.StartsAt < price.StartsAt + window)
+                    .Average(other => other.Total);
+                return price with { Level = GetLevel(price.Total, average, profile) };
             })
             .ToList();
     }
 
-    private static EnergyPriceLevel GetLevel(decimal total, decimal dayAverage, DeviceSettingsProfile profile)
+    private static EnergyPriceLevel GetLevel(decimal total, decimal windowAverage, DeviceSettingsProfile profile)
     {
-        // A ratio is meaningless when the day average is zero or negative.
-        var level = dayAverage <= 0 ? EnergyPriceLevel.Normal : GetRelativeLevel(total / dayAverage);
+        // A ratio is meaningless when the average is zero or negative.
+        var level = windowAverage <= 0 ? EnergyPriceLevel.Normal : GetRelativeLevel(total / windowAverage);
 
         if (total < profile.PriceNeverExpensiveBelow && level is EnergyPriceLevel.Expensive or EnergyPriceLevel.VeryExpensive)
         {

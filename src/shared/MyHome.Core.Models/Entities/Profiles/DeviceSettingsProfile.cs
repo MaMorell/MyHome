@@ -14,7 +14,9 @@ public class DeviceSettingsProfile : IEntity
     /// <summary>Total price (SEK/kWh) below which the price level is never above Normal.</summary>
     public decimal PriceNeverExpensiveBelow { get; set; } = 1.00m;
     /// <summary>Total price (SEK/kWh) above which the price level is never below Normal.</summary>
-    public decimal PriceNeverCheapAbove { get; set; } = 2.50m;
+    public decimal PriceNeverCheapAbove { get; set; } = 1.20m;
+    /// <summary>Hours of prices, starting at the price being levelled, that make up the average it is compared with.</summary>
+    public int PriceAverageWindowHours { get; set; } = 8;
     public ComfortModeProfile ComfortModes { get; set; } = new ComfortModeProfile();
     public OpModeProfile OpModes { get; set; } = new OpModeProfile();
 }
