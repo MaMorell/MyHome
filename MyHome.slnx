@@ -16,5 +16,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/MyHome.Core.Tests/MyHome.Core.Tests.csproj" />
+    <Project Path="tests/MyHome.Infrastructure.Tests/MyHome.Infrastructure.Tests.csproj" />
   </Folder>
 </Solution>

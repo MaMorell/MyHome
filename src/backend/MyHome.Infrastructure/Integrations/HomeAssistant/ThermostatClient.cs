@@ -45,7 +45,7 @@ public class ThermostatClient : IThermostatClient, IFanSpeedClient
         await _homeAssistantClient.CallServiceAsync(
             "climate",
             "set_fan_mode",
-            new { entity_id = _entityId, fan_mode = speed.ToString(CultureInfo.InvariantCulture) },
+            new { entity_id = _entityId, fan_mode = string.Create(CultureInfo.InvariantCulture, $"speed_{speed}") },
             cancellationToken);
     }
 }
